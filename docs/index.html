@@ -15,7 +15,7 @@
     <meta name="author" content="AlexeyMihaylovDev" />
     <meta name="robots" content="index, follow" />
     <meta name="yandex-verification" content="a68136518ad24ff6" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#fdf8ec" />
     <link rel="canonical" href="https://kira-agent.com/" />
     <link rel="alternate" hreflang="en" href="https://kira-agent.com/" />
     <link rel="alternate" hreflang="ru" href="https://kira-agent.com/ru/" />
@@ -29,7 +29,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@1,125,900&family=Geologica:wght@200;300;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;family=Geologica:wght@300..600&amp;display=swap"
       rel="stylesheet"
     />
 
@@ -47,7 +47,7 @@
       content="Open-source AI assistant that lives in your Telegram. Layered memory that becomes a vault you own, voice, vision, your own account. One command, your server, free and open source."
     />
     <meta property="og:url" content="https://kira-agent.com/" />
-    <meta property="og:image" content="https://kira-agent.com/brand/og-dark.png" />
+    <meta property="og:image" content="https://kira-agent.com/brand/og-light.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
@@ -66,7 +66,7 @@
       name="twitter:description"
       content="Open-source AI assistant that lives in your Telegram. Layered memory, voice, vision, your own account. One command, your server, free and open source."
     />
-    <meta name="twitter:image" content="https://kira-agent.com/brand/og-dark.png" />
+    <meta name="twitter:image" content="https://kira-agent.com/brand/og-light.png" />
     <meta
       name="twitter:image:alt"
       content="Kira — the best personal AI assistant for Telegram"
@@ -82,7 +82,7 @@
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Linux, macOS",
         "url": "https://kira-agent.com/",
-        "image": "https://kira-agent.com/brand/og-dark.png",
+        "image": "https://kira-agent.com/brand/og-light.png",
         "license": "https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/LICENSE",
         "codeRepository": "https://github.com/AlexeyMihaylovDev/kira-agent",
         "inLanguage": ["en", "ru"],
@@ -106,1467 +106,492 @@
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
       }
     </script>
-
-    <style>
-      :root {
-        color-scheme: dark;
-        --text: #f2f3f4;
-        --muted: rgba(255, 255, 255, 0.56);
-        --faint: rgba(255, 255, 255, 0.38);
-        --hairline: rgba(255, 255, 255, 0.14);
-        --hairline-soft: rgba(255, 255, 255, 0.08);
-        --green: #86a96f;
-        --teal: #7fd8cc;
-        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-        --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-      }
-      * {
-        box-sizing: border-box;
-        margin: 0;
-      }
-      html {
-        scroll-behavior: smooth;
-      }
-      body {
-        background: #000;
-        color: var(--text);
-        font-family: "Geologica", system-ui, sans-serif;
-        font-weight: 300;
-        font-size: 17px;
-        line-height: 1.65;
-        -webkit-font-smoothing: antialiased;
-      }
-      a {
-        color: var(--text);
-        text-decoration: none;
-      }
-      img {
-        max-width: 100%;
-        height: auto;
-        display: block;
-      }
-      code {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      }
-      .sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-        border: 0;
-      }
-      ::selection {
-        background: rgba(134, 169, 111, 0.35);
-      }
-
-      .wrap {
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 0 clamp(20px, 4vw, 48px);
-      }
-
-      /* ---------- Liquid glass ---------- */
-      .liquid-glass {
-        background: rgba(255, 255, 255, 0.01);
-        background-blend-mode: luminosity;
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
-        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1);
-        position: relative;
-        overflow: hidden;
-        border-radius: 9999px;
-      }
-      .liquid-glass::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        padding: 1.4px;
-        background: linear-gradient(
-          180deg,
-          rgba(255, 255, 255, 0.45) 0%,
-          rgba(255, 255, 255, 0.15) 20%,
-          rgba(255, 255, 255, 0) 40%,
-          rgba(255, 255, 255, 0) 60%,
-          rgba(255, 255, 255, 0.15) 80%,
-          rgba(255, 255, 255, 0.45) 100%
-        );
-        -webkit-mask:
-          linear-gradient(#fff 0 0) content-box,
-          linear-gradient(#fff 0 0);
-        -webkit-mask-composite: xor;
-        mask-composite: exclude;
-        pointer-events: none;
-      }
-
-      /* ---------- Nav ---------- */
-      nav {
-        position: fixed;
-        top: 20px;
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: 50;
-        white-space: nowrap;
-      }
-      .nav-pill {
-        display: flex;
-        align-items: center;
-        gap: 22px;
-        padding: 11px 22px;
-      }
-      .nav-logo {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        font-family: "Archivo", sans-serif;
-        font-style: italic;
-        font-weight: 900;
-        font-stretch: 125%;
-        letter-spacing: 0.04em;
-        font-size: 15px;
-      }
-      .nav-logo img {
-        width: 69px;
-        height: 30px;
-        flex-shrink: 0;
-      }
-      .nav-links {
-        display: flex;
-        align-items: center;
-        gap: 18px;
-      }
-      .nav-links a {
-        font-size: 13.5px;
-        font-weight: 300;
-        color: rgba(255, 255, 255, 0.7);
-        transition: color 180ms var(--ease-out);
-      }
-      .nav-links a:hover {
-        color: #fff;
-      }
-      .nav-gh {
-        font-size: 13.5px;
-        font-weight: 500;
-        color: #fff !important;
-        padding: 7px 16px;
-        border-radius: 9999px;
-        background: rgba(255, 255, 255, 0.08);
-        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.15);
-        transition:
-          transform 160ms var(--ease-out),
-          box-shadow 200ms var(--ease-out);
-      }
-      .nav-gh:active {
-        transform: scale(0.96);
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .nav-gh:hover {
-          transform: scale(1.04);
-          box-shadow:
-            inset 0 1px 1px rgba(255, 255, 255, 0.2),
-            0 0 16px 2px rgba(255, 255, 255, 0.12);
-        }
-      }
-      @media (max-width: 760px) {
-        .nav-links a:not(.nav-gh):not(.nav-ru) {
-          display: none;
-        }
-      }
-
-      /* ---------- Hero ---------- */
-      .hero {
-        position: relative;
-        min-height: 100svh;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
-      .hero-bg {
-        position: absolute;
-        inset: -7%;
-        z-index: 0;
-        will-change: transform;
-      }
-      .hero-bg img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: center 38%;
-      }
-      .hero-bg::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(
-          180deg,
-          rgba(0, 0, 0, 0.55) 0%,
-          rgba(0, 0, 0, 0.16) 34%,
-          rgba(0, 0, 0, 0.3) 66%,
-          #000 100%
-        );
-      }
-      .hero-mid {
-        position: relative;
-        z-index: 2;
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        padding: 120px 20px 0;
-      }
-      .hero h1 {
-        font-family: "Archivo", sans-serif;
-        font-style: italic;
-        font-weight: 900;
-        font-stretch: 125%;
-        font-size: clamp(84px, 16.5vw, 230px);
-        line-height: 0.92;
-        letter-spacing: -0.015em;
-        color: #fff;
-        padding-right: 0.06em;
-      }
-      .hero h1 img {
-        display: block;
-        width: clamp(260px, 34vw, 440px);
-        height: auto;
-      }
-      .hero-sub {
-        margin-top: 26px;
-        font-size: clamp(13px, 1.6vw, 15px);
-        font-weight: 400;
-        letter-spacing: 0.34em;
-        text-transform: uppercase;
-        color: rgba(255, 255, 255, 0.82);
-      }
-      .hero-bottom {
-        position: relative;
-        z-index: 2;
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 24px;
-        padding: 0 clamp(20px, 4vw, 48px) 46px;
-      }
-      .hero-note {
-        font-size: 13.5px;
-        font-weight: 300;
-        color: rgba(255, 255, 255, 0.75);
-        max-width: 230px;
-        line-height: 1.55;
-      }
-      .hero-note.right {
-        text-align: right;
-      }
-      .hero-cta {
-        position: absolute;
-        left: 50%;
-        transform: translateX(-50%);
-        bottom: 46px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 18px;
-      }
-      .cta-row {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        flex-wrap: wrap;
-      }
-      .btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        white-space: nowrap;
-        font-size: 14px;
-        font-weight: 500;
-        border-radius: 9999px;
-        padding: 13px 26px;
-        transition:
-          transform 180ms var(--ease-out),
-          box-shadow 220ms var(--ease-out);
-      }
-      .btn svg {
-        width: 16px;
-        height: 16px;
-        display: block;
-        flex-shrink: 0;
-      }
-      .btn:active {
-        transform: scale(0.97);
-      }
-      .btn-primary {
-        background: #fff;
-        color: #000;
-      }
-      .btn-glass {
-        color: #fff;
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .btn-primary:hover {
-          transform: scale(1.03);
-          box-shadow: 0 0 24px 4px rgba(255, 255, 255, 0.25);
-        }
-        .btn-glass:hover {
-          transform: scale(1.03);
-          box-shadow:
-            inset 0 1px 1px rgba(255, 255, 255, 0.2),
-            0 0 20px 2px rgba(255, 255, 255, 0.07);
-        }
-      }
-      .btn-star {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-      }
-      .btn-star .swap {
-        position: relative;
-        width: 16px;
-        height: 16px;
-        flex-shrink: 0;
-      }
-      .btn-star .swap svg {
-        width: 16px;
-        height: 16px;
-        display: block;
-      }
-      .btn-star .swap > span {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition:
-          transform 260ms var(--ease-spring),
-          opacity 180ms var(--ease-out);
-      }
-      .btn-star .i-star {
-        color: #ffd54a;
-        opacity: 0;
-        transform: translateY(14px) scale(0.8);
-      }
-      .btn-star .sparkle {
-        position: absolute;
-        top: -9px;
-        right: -7px;
-        width: 10px;
-        height: 10px;
-        color: #fff3b0;
-        opacity: 0;
-        transform: translateY(8px) scale(0) rotate(-45deg);
-        transition:
-          transform 280ms var(--ease-spring) 50ms,
-          opacity 180ms var(--ease-out) 50ms;
-      }
-      .btn-star .sparkle svg {
-        width: 10px;
-        height: 10px;
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .btn-star:hover .i-gh {
-          opacity: 0;
-          transform: translateY(-14px) scale(0.8);
-        }
-        .btn-star:hover .i-star {
-          opacity: 1;
-          transform: none;
-        }
-        .btn-star:hover .sparkle {
-          opacity: 1;
-          transform: none;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .btn-star .swap > span,
-        .btn-star .sparkle {
-          transition: none;
-        }
-      }
-      .hero-install {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 10px 12px 10px 20px;
-        border-radius: 9999px;
-        max-width: min(92vw, 760px);
-      }
-      .hero-install code {
-        font-size: 12.5px;
-        color: rgba(255, 255, 255, 0.85);
-        white-space: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
-      }
-      .hero-install button {
-        flex-shrink: 0;
-        background: rgba(255, 255, 255, 0.1);
-        border: 0;
-        border-radius: 9999px;
-        color: rgba(255, 255, 255, 0.85);
-        font:
-          500 12px "Geologica",
-          sans-serif;
-        letter-spacing: 0.06em;
-        padding: 7px 14px;
-        cursor: pointer;
-        min-width: 74px;
-        transition:
-          transform 140ms var(--ease-out),
-          color 180ms var(--ease-out),
-          background 180ms var(--ease-out);
-      }
-      .hero-install button:active {
-        transform: scale(0.95);
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .hero-install button:hover {
-          background: rgba(255, 255, 255, 0.18);
-          color: #fff;
-        }
-      }
-      .hero-install button.done {
-        color: #bfe3b0;
-      }
-      .hero-agent {
-        flex-direction: column;
-        padding: 10px 12px;
-        border-radius: 24px;
-      }
-      .hero-agent code {
-        max-width: 100%;
-        white-space: normal;
-        user-select: text;
-      }
-      .hero-agent-hint {
-        font-size: clamp(10px, 2.5vw, 12px);
-        white-space: nowrap;
-        color: rgba(255, 255, 255, 0.7);
-      }
-      .hero-meta {
-        font-size: 12px;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-        color: rgba(255, 255, 255, 0.5);
-      }
-      .hero-meta a {
-        color: rgba(255, 255, 255, 0.7);
-      }
-      .hero-meta a:hover {
-        color: #fff;
-      }
-      @media (max-width: 900px) {
-        .hero-note {
-          display: none;
-        }
-        .hero-cta {
-          position: static;
-          transform: none;
-          margin: 0 auto;
-          padding-bottom: 46px;
-        }
-        .hero-bottom {
-          justify-content: center;
-          padding-bottom: 0;
-        }
-      }
-
-      .btn-agent {
-        border: 0;
-        cursor: pointer;
-        font-family: inherit;
-        line-height: inherit;
-      }
-      .btn-agent svg {
-        width: 16px;
-        height: 16px;
-        display: block;
-        flex-shrink: 0;
-      }
-      .btn-agent.done {
-        color: #2f6b2a;
-      }
-      @media (max-width: 600px) {
-        .hero-cta {
-          width: 100%;
-          max-width: 360px;
-          align-items: stretch;
-          gap: 14px;
-        }
-        .cta-row {
-          flex-direction: column;
-          align-items: stretch;
-          gap: 10px;
-        }
-        .cta-row .btn {
-          justify-content: center;
-          padding-block: 14px;
-        }
-        .hero-agent-hint {
-          white-space: normal;
-          text-align: center;
-          margin-top: -6px;
-        }
-        .hero-install {
-          flex-direction: column;
-          align-items: stretch;
-          gap: 10px;
-          max-width: none;
-          padding: 14px;
-          border-radius: 20px;
-        }
-        .hero-install code {
-          white-space: normal;
-          overflow-wrap: anywhere;
-          line-height: 1.55;
-          font-size: 12px;
-        }
-        .hero-install button {
-          padding: 10px 14px;
-        }
-        .hero-meta {
-          text-align: center;
-          letter-spacing: 0.12em;
-          line-height: 1.8;
-        }
-      }
-
-      /* Hero entrance — the one authored moment (CSS-only, no-JS safe) */
-      @media (prefers-reduced-motion: no-preference) {
-        .hero h1,
-        .hero-sub,
-        .hero-cta > *,
-        .hero-note {
-          opacity: 1;
-          transform: none;
-          transition:
-            opacity 900ms var(--ease-out),
-            transform 900ms var(--ease-out);
-        }
-        .hero-sub {
-          transition-delay: 120ms;
-        }
-        .hero-cta > :nth-child(1) {
-          transition-delay: 220ms;
-        }
-        .hero-cta > :nth-child(2) {
-          transition-delay: 300ms;
-        }
-        .hero-cta > :nth-child(3) {
-          transition-delay: 380ms;
-        }
-        .hero-note {
-          transition-delay: 480ms;
-        }
-        @starting-style {
-          .hero h1,
-          .hero-sub,
-          .hero-cta > *,
-          .hero-note {
-            opacity: 0;
-            transform: translateY(18px);
-          }
-        }
-      }
-
-      /* ---------- Sections ---------- */
-      section {
-        padding-block: clamp(84px, 11vw, 150px);
-        scroll-margin-top: 84px;
-      }
-      .sec-label {
-        font-family: "Geologica", system-ui, sans-serif;
-        font-weight: 200;
-        font-size: clamp(34px, 4.8vw, 58px);
-        line-height: 1.08;
-        letter-spacing: -0.01em;
-        color: #fff;
-        text-wrap: balance;
-      }
-      .display {
-        font-size: 13px;
-        font-weight: 500;
-        letter-spacing: 0.3em;
-        text-transform: uppercase;
-        color: var(--muted);
-        margin-top: 20px;
-        display: flex;
-        align-items: baseline;
-        gap: 18px;
-      }
-      .display::after {
-        content: "";
-        flex: 0 0 44px;
-        border-top: 1px solid var(--hairline);
-        transform: translateY(-4px);
-      }
-      .sec-copy {
-        margin-top: 22px;
-        max-width: 620px;
-        color: var(--muted);
-        font-size: 16.5px;
-      }
-      .sec-copy a,
-      .spec dd a {
-        border-bottom: 1px solid var(--hairline);
-        transition:
-          border-color 180ms var(--ease-out),
-          color 180ms var(--ease-out);
-      }
-      .sec-copy a:hover,
-      .spec dd a:hover {
-        color: var(--teal);
-        border-color: var(--teal);
-      }
-      .plate {
-        margin-top: clamp(40px, 5vw, 64px);
-      }
-      .plate img {
-        width: 100%;
-      }
-      .plate-caption {
-        margin-top: 14px;
-        font-size: 11.5px;
-        letter-spacing: 0.22em;
-        text-transform: uppercase;
-        color: var(--faint);
-        display: flex;
-        justify-content: space-between;
-        gap: 16px;
-        flex-wrap: wrap;
-      }
-      .plate-caption a {
-        color: var(--faint);
-        border-bottom: 1px solid var(--hairline-soft);
-      }
-      .plate-caption a:hover {
-        color: var(--teal);
-        border-color: var(--teal);
-      }
-
-      /* Spec sheet rows — museum catalog, not cards */
-      .spec {
-        margin: clamp(36px, 5vw, 56px) 0 0;
-      }
-      .spec > div {
-        display: grid;
-        grid-template-columns: 220px 1fr;
-        gap: 12px 40px;
-        border-top: 1px solid var(--hairline-soft);
-        padding: 20px 0;
-      }
-      .spec dt {
-        font-size: 12.5px;
-        font-weight: 500;
-        letter-spacing: 0.22em;
-        text-transform: uppercase;
-        color: var(--text);
-        padding-top: 3px;
-      }
-      .spec dd {
-        color: var(--muted);
-        font-size: 16px;
-      }
-      .spec dd b {
-        color: var(--text);
-        font-weight: 500;
-      }
-      .spec dd code {
-        font-size: 0.85em;
-        color: var(--teal);
-      }
-      .spec .path {
-        display: block;
-        margin-top: 4px;
-        font-family: ui-monospace, Menlo, monospace;
-        font-size: 12px;
-        color: var(--faint);
-      }
-      @media (max-width: 700px) {
-        .spec > div {
-          grid-template-columns: 1fr;
-          gap: 6px;
-        }
-      }
-
-      /* Quotes — what people ask */
-      .asks {
-        margin-top: clamp(36px, 5vw, 56px);
-      }
-      .asks blockquote {
-        border-top: 1px solid var(--hairline-soft);
-        padding: 26px 0;
-        display: grid;
-        grid-template-columns: 1fr 280px;
-        gap: 10px 40px;
-        align-items: baseline;
-      }
-      .asks p {
-        font-family: "Geologica", system-ui, sans-serif;
-        font-weight: 200;
-        font-size: clamp(20px, 2.4vw, 28px);
-        line-height: 1.3;
-        color: #fff;
-      }
-      .asks cite {
-        font-style: normal;
-        font-size: 12.5px;
-        letter-spacing: 0.2em;
-        text-transform: uppercase;
-        color: var(--faint);
-        text-align: right;
-      }
-      @media (max-width: 700px) {
-        .asks blockquote {
-          grid-template-columns: 1fr;
-        }
-        .asks cite {
-          text-align: left;
-        }
-      }
-
-      /* Install steps — the sequence carries the numbers */
-      .steps {
-        counter-reset: n;
-        margin-top: clamp(36px, 5vw, 56px);
-        max-width: 720px;
-        padding: 0;
-      }
-      .steps li {
-        list-style: none;
-        border-top: 1px solid var(--hairline-soft);
-        padding: 24px 0 24px 72px;
-        position: relative;
-        color: var(--muted);
-      }
-      .steps li b {
-        color: var(--text);
-        font-weight: 500;
-        display: block;
-        margin-bottom: 4px;
-        letter-spacing: 0.04em;
-      }
-      .steps li::before {
-        counter-increment: n;
-        content: "0" counter(n);
-        position: absolute;
-        left: 0;
-        top: 26px;
-        font-family: ui-monospace, Menlo, monospace;
-        font-size: 13px;
-        color: var(--green);
-        letter-spacing: 0.1em;
-      }
-      .install-line {
-        margin-top: 40px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 12px 14px 12px 22px;
-        border-radius: 9999px;
-        max-width: 680px;
-      }
-      .install-line code {
-        font-size: 13px;
-        color: rgba(255, 255, 255, 0.85);
-        white-space: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
-        flex: 1;
-      }
-      .install-line button {
-        flex-shrink: 0;
-        background: #fff;
-        border: 0;
-        border-radius: 9999px;
-        color: #000;
-        font:
-          500 12.5px "Geologica",
-          sans-serif;
-        letter-spacing: 0.06em;
-        padding: 9px 18px;
-        cursor: pointer;
-        min-width: 78px;
-        transition:
-          transform 140ms var(--ease-out),
-          box-shadow 200ms var(--ease-out);
-      }
-      .install-line button:active {
-        transform: scale(0.95);
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .install-line button:hover {
-          transform: scale(1.04);
-          box-shadow: 0 0 18px 2px rgba(255, 255, 255, 0.2);
-        }
-      }
-
-      /* ---------- Footer ---------- */
-      .footer {
-        border-top: 1px solid var(--hairline-soft);
-        padding: 56px clamp(20px, 4vw, 48px) 72px;
-      }
-      .footer-in {
-        max-width: 1200px;
-        margin: 0 auto;
-        display: flex;
-        justify-content: space-between;
-        gap: 32px;
-        flex-wrap: wrap;
-      }
-      .footer .fcol {
-        font-size: 13.5px;
-        color: var(--faint);
-        line-height: 2.1;
-      }
-      .footer .fcol span {
-        display: block;
-        font-size: 11.5px;
-        letter-spacing: 0.26em;
-        text-transform: uppercase;
-        color: var(--muted);
-        margin-bottom: 10px;
-      }
-      .footer a {
-        color: var(--muted);
-        transition: color 180ms var(--ease-out);
-      }
-      .footer a:hover {
-        color: #fff;
-      }
-
-      /* ---------- Scroll reveals (JS-gated, no-JS safe) ---------- */
-      .js .plate {
-        transition:
-          opacity 900ms var(--ease-out),
-          filter 900ms var(--ease-out),
-          transform 900ms var(--ease-out);
-      }
-      .js .plate:not(.in) {
-        opacity: 0;
-        filter: blur(10px);
-        transform: translateY(14px);
-      }
-      .js :is(.spec, .asks, .steps) > * {
-        transition:
-          opacity 600ms var(--ease-out),
-          transform 600ms var(--ease-out);
-        transition-delay: calc(var(--i, 0) * 70ms);
-      }
-      .js :is(.spec, .asks, .steps):not(.in) > * {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-      @media (prefers-reduced-motion: reduce) {
-        html {
-          scroll-behavior: auto;
-        }
-        .js .plate,
-        .js :is(.spec, .asks, .steps) > * {
-          transition: opacity 250ms ease;
-        }
-        .js .plate:not(.in) {
-          filter: none;
-          transform: none;
-        }
-        .js :is(.spec, .asks, .steps):not(.in) > * {
-          transform: none;
-        }
-      }
-    </style>
     <link rel="stylesheet" href="/analytics.css?v=2" />
     <script defer src="/analytics.js?v=2"></script>
+    <link rel="stylesheet" href="/landing.css?v=1" />
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
   </head>
   <body>
-    <nav aria-label="Main">
-      <div class="liquid-glass nav-pill">
-        <a class="nav-logo" href="#" aria-label="Kira — home">
-          <img src="/brand/logo-dark.svg" alt="KIRA" width="69" height="30" />
-        </a>
-        <div class="nav-links">
-          <a href="#memory">Memory</a>
-          <a href="#works">How it works</a>
-          <a href="#userbot">Userbot</a>
-          <a class="nav-ru" href="ru/" lang="ru" hreflang="ru">RU</a>
-          <a class="nav-gh" href="https://github.com/AlexeyMihaylovDev/kira-agent">GitHub</a>
-        </div>
-      </div>
-    </nav>
+    <a class="skip" href="#main">Skip to content</a>
 
-    <header class="hero">
-      <div class="hero-bg" id="parallax">
-        <img
-          src="kira-hero.webp"
-          alt=""
-          width="2000"
-          height="1131"
-          fetchpriority="high"
-        />
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <defs>
+        <g id="mark-shape" data-w="490" data-h="572"><path data-k="body" d="M406.9 0.6L359.9 8.9L71.9 71.9L0.3 86.6L0 549.6L0.1 561.6L0.9 563.2L168.9 524.4L245.9 507.9L255.9 511.7L425.9 554.6L487.9 571.5L490.4 571.5L490.4 32.9L486.9 31.7L447.9 16.1L416.9 1.1L412.9 0ZM372.9 132.6L263.3 134.6L171.5 231.6L160.9 241.6L159.9 135.1L57.6 135.6L57.6 294.6L58.9 464.8L160.9 464.8L160.9 357.6L161.9 357L264.9 465L357.9 463L395.9 460.9L402.8 459.6L394.2 448.6L361.4 412.6L255 300.6L253.2 297.6L296.2 246.6L394.4 133.6L393.9 132.5Z" /><path data-k="mint" d="M414.9 4.1L414.3 12.6L415.3 468.6L415.9 471.2L446 510.6L484.9 563.9L486.9 565L489.9 565L490.4 564.8L490.4 94.2L469.1 62.6L451.1 39.6L418.6 4.6Z" /><path data-k="lime" d="M413.9 470.6L254.9 505.3L252.9 505.9L252.5 509.6L252.9 510.7L255.9 511.7L425.9 554.6L485.9 570.7L485.9 565L479.9 556.6L422.2 478.6L415.5 470.6Z" /></g>
+        <symbol id="i-plane" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M21 4 3 11l6 2.5L11 20l3.2-4.3L19 19zM9 13.5 21 4" /></symbol>
+        <symbol id="i-mail" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3.5 6.5h17v11h-17zM3.5 7l8.5 6.5L20.5 7" /></symbol>
+        <symbol id="i-cal" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 6h16v14H4zM4 10.5h16M8 3.5v4M16 3.5v4" /></symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3.5 7V18.5h17V9.5h-8L10.5 7z" /></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14" /></symbol>
+        <symbol id="i-doc" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6.5 3.5h8L18 7v13.5H6.5zM14 3.5v4h4M9.5 12h5M9.5 15.5h5" /></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4.5 4.5h15v15h-15zM8.2 12.2l2.7 2.7 5-5.4" /></symbol>
+        <symbol id="i-gem" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3 5 9l3 11.5h8L19 9zM5 9h14M12 3 9.5 9 12 20.5 14.5 9z" /></symbol>
+        <symbol id="i-branch" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 7.5v9M17 9.5c0 4.5-10 2-10 7M7 5.5a2 2 0 1 0 0 .01M7 18.5a2 2 0 1 0 0 .01M17 7.5a2 2 0 1 0 0 .01" /></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM16 16l4.5 4.5" /></symbol>
+        <symbol id="i-mic" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3.5a3 3 0 0 0-3 3V11a3 3 0 0 0 6 0V6.5a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5" /></symbol>
+        <symbol id="i-globe" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM3.5 12h17M12 3.5c3.2 3 3.2 14 0 17M12 3.5c-3.2 3-3.2 14 0 17" /></symbol>
+        <symbol id="i-plug" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 3.5v5M15 3.5v5M6.5 8.5h11v3a5.5 5.5 0 0 1-11 0zM12 17v3.5" /></symbol>
+        <symbol id="i-spark" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3.5l2 6.5 6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z" /></symbol>
+        <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M13 3 5 13.5h6L10 21l8.5-11h-6z" /></symbol>
+        <symbol id="i-blocks" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 4h7v7H4zM4 13h7v7H4zM13 13h7v7h-7zM16.5 4v7M13 7.5h7" /></symbol>
+        <symbol id="i-bell" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4" /></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM12 7.5V12l3 2" /></symbol>
+      </defs>
+    </svg>
+
+    <header class="header">
+      <a class="logo" href="/" aria-label="Kira, home">
+        <img class="full" src="/brand/logo-light.svg" alt="KIRA" width="107" height="38" />
+        <img class="mark" src="/brand/mark.svg" alt="KIRA" width="46" height="46" />
+      </a>
+      <nav id="site-nav" aria-label="Main navigation">
+        <a href="#features">Use cases</a>
+        <a href="#connections">Services</a>
+        <a href="#price">Price</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/plugins.md">Plugins</a>
+      </nav>
+      <div class="header-actions">
+        <a class="lang" href="/ru/" lang="ru" hreflang="ru">RU</a>
+        <a class="gh" href="https://github.com/AlexeyMihaylovDev/kira-agent" aria-label="GitHub">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
+          </svg>
+          <span>GitHub</span>
+        </a>
+        <a class="button small" href="#install">Install</a>
       </div>
-      <div class="hero-mid">
-        <h1><img src="/brand/logo-dark.svg" alt="KIRA" width="2883" height="1257" /></h1>
-        <p class="hero-sub">The best personal AI assistant for Telegram</p>
-      </div>
-      <div class="hero-bottom">
-        <p class="hero-note">
-          A personal assistant living in your chat. You talk, it files,
-          remembers and acts.
-        </p>
-        <div class="hero-cta">
-          <div class="cta-row">
-            <button
-              id="copy-ai"
-              type="button"
-              class="btn btn-primary btn-agent"
-              aria-describedby="agent-hint"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
-              <span class="lbl">Install with AI agent</span>
-            </button>
-            <code id="agent-prompt" hidden
-              >Install Kira for me, instructions:
-              https://kira-agent.com/install.txt</code
-            >
-            <a
-              class="btn btn-glass liquid-glass"
-              href="https://github.com/AlexeyMihaylovDev/kira-agent#install"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              Install in 5 minutes</a
-            >
-            <a
-              class="btn btn-glass liquid-glass btn-star"
-              href="https://github.com/AlexeyMihaylovDev/kira-agent"
-              aria-label="Star the project on GitHub"
-            >
-              <span class="swap" aria-hidden="true">
-                <span class="i-gh">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path
-                      d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"
-                    />
-                    <path d="M9 18c-4.51 2-5-2-7-2" />
-                  </svg>
-                </span>
-                <span class="i-star">
-                  <svg viewBox="0 0 24 24" fill="currentColor">
-                    <path
-                      d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9z"
-                    />
-                  </svg>
-                  <span class="sparkle">
-                    <svg viewBox="0 0 24 24" fill="currentColor">
-                      <path
-                        d="M12 2l2.4 7.6H22l-6.2 4.5 2.4 7.6-6.2-4.5-6.2 4.5 2.4-7.6L2 9.6h7.6z"
-                      />
-                    </svg>
-                  </span>
-                </span>
-              </span>
-              Star on GitHub
-            </a>
-          </div>
-          <p id="agent-hint" class="hero-agent-hint">
-            AI agent: paste the copied text into Claude Code, Codex or Claude Desktop
-          </p>
-          <div class="liquid-glass hero-install">
-            <code id="cmd"
-              >curl -fsSL
-              https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.sh
-              | bash</code
-            >
-            <button id="copy" type="button" aria-label="Copy install command">
-              Copy
-            </button>
-          </div>
-          <p class="hero-meta">
-            Free · Open source · MIT · built on
-            <a href="https://eve.dev/docs/introduction">eve</a>
-          </p>
-        </div>
-        <p class="hero-note right">
-          Dead simple to run, endlessly customizable. Down to working from your
-          own account.
-        </p>
-      </div>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+        <span class="sr-only">Menu</span>
+        <svg class="bars" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg>
+        <svg class="x" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg>
+      </button>
     </header>
 
-    <main>
-      <section id="memory">
-        <div class="wrap">
-          <h2 class="sec-label">The Memory Tree</h2>
-          <p class="display">Every chat becomes a vault you own</p>
-          <p class="sec-copy">
-            Kira doesn't just answer, it files. Voice notes, photos, forwarded
-            posts and decisions become plain-markdown cards it actually
-            remembers, on your server, in an Obsidian-compatible vault.
-          </p>
-          <div class="plate">
-            <img
-              src="kira-memory-tree.webp"
-              alt="How Kira remembers: a leaf is a day, branches are weeks and months, tree rings are years around CORE.md"
-              width="1676"
-              height="719"
-              loading="lazy"
-              decoding="async"
-            />
-            <p class="plate-caption">
-              <span>How Kira remembers</span
-              ><span>Daily logs, distilled nightly</span>
-            </p>
-          </div>
-          <dl class="spec">
-            <div style="--i: 0">
-              <dt>Leaves</dt>
-              <dd>
-                The word-for-word transcript of each day, Kira's replies
-                included. Nothing is paraphrased on arrival.<span class="path"
-                  >daily/YYYY-MM-DD.md</span
-                >
-              </dd>
+    <main id="main">
+      <section class="hero wrap">
+        <h1>Personal AI assistant in&nbsp;Telegram</h1>
+        <div class="hero-visual">
+          <svg class="hero-fold" viewBox="0 0 1000 1000" aria-hidden="true" focusable="false">
+            <path fill="#c4ed2d" d="M154 215 500 125V900L154 770Z" />
+            <path fill="#08451e" d="M500 125 590 205V985L500 900Z" />
+            <path fill="#98f4c1" d="M590 205 960 150V860L590 985Z" />
+          </svg>
+          <figure class="demo" id="demo" aria-label="Demo: a Telegram chat with Kira">
+            <div class="phone">
+              <div class="screen">
+                <div class="sbar" aria-hidden="true">
+                  <span id="demo-clock">9:41</span>
+                  <span class="island"></span>
+                  <span class="sicons">
+                    <svg viewBox="0 0 18 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1" /><rect x="5" y="5" width="3" height="6" rx="1" /><rect x="10" y="2.5" width="3" height="8.5" rx="1" /><rect x="15" y="0" width="3" height="11" rx="1" /></svg>
+                    <svg viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4a9.5 9.5 0 0 1 13 0M4 6.7a6 6 0 0 1 8 0" /><circle cx="8" cy="9.3" r="1" fill="currentColor" stroke="none" /></svg>
+                    <svg viewBox="0 0 25 11" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="21" height="10" rx="3" opacity=".5" /><rect x="2" y="2" width="18" height="7" rx="1.7" fill="currentColor" stroke="none" /><path d="M23.5 4v3" stroke-width="1.5" stroke-linecap="round" opacity=".5" /></svg>
+                  </span>
+                </div>
+                <div class="chead">
+                  <span class="pill" aria-hidden="true">
+                    <svg viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 1.5 2 7l5.5 5.5" /></svg>
+                    <b>3</b>
+                  </span>
+                  <span class="pill ctitle"><b>Kira</b><small id="demo-status">bot</small></span>
+                  <img class="cav" src="/brand/mark.svg" alt="" width="36" height="36" />
+                </div>
+                <div class="chat" id="demo-chat">
+                  <span class="day">Yesterday</span>
+                  <div class="msg me">Note: Oleg gets 5% off with prepayment<time>18:02 ✓✓</time></div>
+                  <div class="msg bot">Saved to Oleg's card.<time>18:02</time></div>
+                  <div class="msg me">Remind me tomorrow about Anna's birthday<time>21:14 ✓✓</time></div>
+                  <div class="msg bot">Got it. I'll remind you in the morning 🎂<time>21:14</time></div>
+                  <span class="day">Today</span>
+                  <div class="msg bot">
+                    <span class="title">☀️ Good morning!</span>
+                    I'm Kira. Here is your day:
+                    <div class="seg">
+                      <button type="button" class="on" data-tab="day">Today</button>
+                      <button type="button" data-tab="week">Week</button>
+                    </div>
+                    <ul class="plan" data-pane="day">
+                      <li class="now"><span>9:41</span>now</li>
+                      <li><span>11:00</span><div>Call with Oleg<small>until 12:00, Zoom</small></div></li>
+                      <li><span>14:00</span><div>Pay the rent<small>invoice is in the inbox</small></div></li>
+                      <li><span>19:00</span><div>Dinner with Anna<small>it's her birthday</small></div></li>
+                    </ul>
+                    <ul class="plan" data-pane="week" hidden>
+                      <li><span>Wed</span><div>Alpha shipment<small>paperwork is ready</small></div></li>
+                      <li><span>Thu</span><div>Team sync<small>10:00, agenda in Docs</small></div></li>
+                      <li><span>Fri</span><div>Presentation<small>draft is 80% done</small></div></li>
+                      <li><span>Sat</span><div>Mom's birthday<small>I'll remind you in the morning</small></div></li>
+                    </ul>
+                    <time>9:41</time>
+                  </div>
+                </div>
+                <div class="cbar">
+                  <button class="cnext" id="demo-next" type="button" aria-label="Show the next example">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5h9M3.5 8h9M3.5 11h9" /></svg>
+                  </button>
+                  <span aria-hidden="true">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="#5b6b62" stroke-width="1.5" stroke-linecap="round"><path d="M10.5 4.5 5.7 9.3a1.6 1.6 0 0 0 2.3 2.3l5-5a2.8 2.8 0 0 0-4-4l-5.2 5.2a4 4 0 0 0 5.7 5.7l4-4" /></svg>
+                  </span>
+                  <span class="cinput" aria-hidden="true">Message</span>
+                  <span aria-hidden="true">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="#5b6b62" stroke-width="1.5" stroke-linecap="round"><path d="M8 2a2 2 0 0 0-2 2v3.5a2 2 0 0 0 4 0V4a2 2 0 0 0-2-2zM4 7.5a4 4 0 0 0 8 0M8 11.5V14" /></svg>
+                  </span>
+                </div>
+                <span class="homebar" aria-hidden="true"></span>
+              </div>
             </div>
-            <div style="--i: 1">
-              <dt>Branches</dt>
-              <dd>
-                Summaries folded upward every night at 04:00: day → week → month
-                → year. Facts that change get rewritten, not piled up.<span
-                  class="path"
-                  >summaries/daily/ · weekly/ · monthly/ · yearly/</span
-                >
-              </dd>
-            </div>
-            <div style="--i: 2">
-              <dt>Trunk</dt>
-              <dd>
-                <code>CORE.md</code>, a distilled profile under 1,200 characters
-                that rides in every prompt, plus typed cards: contacts,
-                projects, decisions, ideas. Kira knows you before it searches
-                anything.<span class="path">CORE.md · cards/</span>
-              </dd>
-            </div>
-            <div style="--i: 3">
-              <dt>Search</dt>
-              <dd>
-                BM25 on Node's built-in SQLite plus a link-graph rerank, any
-                language; one key turns on the vector hybrid.
-                <a
-                  href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/memory.md"
-                  >Full architecture</a
-                >.
-              </dd>
-            </div>
-          </dl>
+            <span class="hint" aria-hidden="true">
+              tap me
+              <svg viewBox="0 0 58 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8c14-7 34-6 50 9M52 17l-9.5-1M52 17l-1.5-9.5" /></svg>
+            </span>
+            <figcaption class="demo-cap">
+              <button id="demo-restart" type="button">
+                <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7a4.5 4.5 0 1 0 1.5-3.4M2 1.5v3h3" /></svg>
+                Start over
+              </button>
+            </figcaption>
+          </figure>
+          <script type="application/json" id="demo-data">{"start": "9:41", "idle": "bot", "typing": "typing…", "scenes": [{"time": "12:10", "me": "<div class=\"voice\"><span class=\"play\">▶<\/span><span class=\"wave\"><i style=\"--h:35%\"><\/i><i style=\"--h:70%\"><\/i><i style=\"--h:100%\"><\/i><i style=\"--h:50%\"><\/i><i style=\"--h:80%\"><\/i><i style=\"--h:40%\"><\/i><i style=\"--h:95%\"><\/i><i style=\"--h:60%\"><\/i><i style=\"--h:30%\"><\/i><i style=\"--h:75%\"><\/i><i style=\"--h:55%\"><\/i><i style=\"--h:90%\"><\/i><i style=\"--h:45%\"><\/i><i style=\"--h:65%\"><\/i><i style=\"--h:30%\"><\/i><\/span><small>4:52<\/small><\/div>", "bot": "<b>From your voice note:<\/b><ul class=\"todo\"><li>Invoice for Alpha<em>today by 18:00<\/em><\/li><li>Call the bank<em>tomorrow<\/em><\/li><li>Presentation for Oleg<em>Friday<\/em><\/li><\/ul>Remind you about the invoice at 17:30?", "kb": ["Remind me", "No need"], "after": ["⏰ I'll remind you at 17:30.", "OK, no reminder. The task is on the list."]}, {"time": "15:30", "me": "What did we agree on with Oleg about the shipment?", "bot": "<b>October 14, call with Oleg:<\/b><br>5% off with prepayment, shipment by November 20, you issue the invoice.<span class=\"src\">daily/2026-10-14.md<\/span>"}, {"time": "17:05", "me": "<div class=\"file\"><i>XLSX<\/i><div>Price-November.xlsx<small>4,000 items<\/small><\/div><\/div>Draft a proposal from this price list", "bot": "<div class=\"file\"><i>DOC<\/i><div><b>Proposal for Alpha<\/b><small>Google Docs · 3 pages<\/small><\/div><\/div>Done, the link is in the document. Email it to the client?", "kb": ["Send it", "Show me first"], "after": ["✅ Sent. A copy is in your inbox.", "Shared with you, the link is above. Tell me when to send."]}, {"time": "19:05", "me": "Tell me when the airline replies about the refund", "bot": "<b>🎯 Goal saved<\/b><ul class=\"steps\"><li class=\"done\">Checking mail every 2 hours<\/li><li class=\"now\">Waiting for the airline<\/li><li>I'll write as soon as they reply<\/li><\/ul>"}]}</script>
+        </div>
+        <div class="hero-intro">
+          <p class="lead">Kira lives in your chat. You talk, Kira writes it down, remembers and acts.</p>
+          <a class="button" href="#install">Install for free</a>
         </div>
       </section>
 
-      <section id="works">
-        <div class="wrap">
-          <h2 class="sec-label">How it works</h2>
-          <p class="display">No domain, no webhook, no middleman</p>
-          <p class="sec-copy">
-            The bridge long-polls Telegram, so any small VPS is enough. Voice,
-            text, photos and PDFs fly in; memory, schedules, search, web and
-            Google Workspace answer back. Everything on your box.
-          </p>
-          <div class="plate">
-            <img
-              src="kira-flow.webp"
-              alt="How Kira works: voice, text, photos and PDFs fly from Telegram into the willow-tree agent, wired to memory, nightly rollup, cron, reminders, search, web, workspace and docs"
-              width="1676"
-              height="719"
-              loading="lazy"
-              decoding="async"
-            />
-            <p class="plate-caption">
-              <span>Telegram → agent → vault</span
-              ><span>Runs as two systemd services</span>
-            </p>
+      <section class="cases wrap" id="features" aria-label="Use cases">
+        <div class="case-rows">
+          <article class="case reveal">
+            <div class="case-art" aria-hidden="true">
+              <div class="v">
+                <span class="vchip">☀️ 08:30 · daily brief</span>
+                <div class="vc l">
+                  <div class="vrow"><span class="vtime">11:00</span><div><b>Call with Oleg</b><span class="vm">until 12:00, Zoom</span></div></div>
+                  <div class="vrow"><span class="vtime">14:00</span><div><b>Pay the rent</b><span class="vm">invoice is in the inbox</span></div></div>
+                  <div class="vrow"><span class="vtime">19:00</span><div><b>Dinner with Anna</b><span class="vm">it's her birthday</span></div></div>
+                </div>
+                <div class="vc r">
+                  <div class="vrow"><span>✉️</span><div>Emails waiting for a reply</div><span class="vbadge">3</span></div>
+                  <div class="vrow"><span>💬</span><div>Chats that need you</div><span class="vbadge g">2</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="case-copy">
+              <h2 class="h2">The daily brief arrives on its own</h2>
+              <p class="copy">Tasks, calendar, mail and chats in one summary. By default at 08:30 and 14:00, and in between Kira writes first when something is waiting for you.</p>
+            </div>
+          </article>
+
+          <article class="case reveal">
+            <div class="case-art" aria-hidden="true">
+              <div class="v">
+                <div class="vb voice">
+                  <span class="play">▶</span>
+                  <span class="wave"><i style="--h:30%"></i><i style="--h:60%"></i><i style="--h:90%"></i><i style="--h:45%"></i><i style="--h:70%"></i><i style="--h:100%"></i><i style="--h:55%"></i><i style="--h:35%"></i><i style="--h:80%"></i><i style="--h:60%"></i><i style="--h:95%"></i><i style="--h:40%"></i><i style="--h:65%"></i><i style="--h:30%"></i><i style="--h:75%"></i><i style="--h:50%"></i><i style="--h:85%"></i><i style="--h:35%"></i><i style="--h:55%"></i><i style="--h:25%"></i></span>
+                  <span class="vm">4:52</span>
+                </div>
+                <div class="vc l">
+                  <span class="vt">From your voice note</span>
+                  <ul class="todo">
+                    <li>Invoice for Alpha<em>today by 18:00</em></li>
+                    <li>Call the bank<em>tomorrow</em></li>
+                    <li>Presentation for Oleg<em>Friday</em></li>
+                  </ul>
+                </div>
+                <span class="vchip b end">+ draft email</span>
+              </div>
+            </div>
+            <div class="case-copy">
+              <h2 class="h2">A voice note becomes tasks</h2>
+              <p class="copy">Five minutes of talking from the car, and by the time you park there is a task list, a draft email and a meeting card.</p>
+            </div>
+          </article>
+
+          <article class="case reveal">
+            <div class="case-art" aria-hidden="true">
+              <div class="v">
+                <div class="vc r">
+                  <div class="vrow"><span class="vav" style="--c:#e0795a">S</span><div><b>Sales team</b><span class="vm">discussing a discount</span></div><span class="vbadge">142</span></div>
+                  <div class="vrow"><span class="vav" style="--c:#7b6fd6">L</span><div><b>Logistics</b><span class="vm">the truck has left</span></div><span class="vbadge">38</span></div>
+                  <div class="vrow"><span class="vav" style="--c:#3aa27a">M</span><div><b>Marina</b><span class="vm">waiting for your decision</span></div><span class="vbadge a">!</span></div>
+                </div>
+                <div class="vc l">
+                  <span class="vt">Yesterday's digest</span>
+                  <span class="vm">180 messages in two groups. One is waiting for your reply.</span>
+                </div>
+                <span class="vchip">Needs your reply: 1</span>
+              </div>
+            </div>
+            <div class="case-copy">
+              <h2 class="h2">A secretary inside Telegram</h2>
+              <p class="copy">Connect your personal account and Kira reads the groups you never get to, writes a digest and surfaces the messages that need you.</p>
+            </div>
+          </article>
+
+          <article class="case reveal" id="memory">
+            <div class="case-art" aria-hidden="true">
+              <div class="v">
+                <div class="vb">What did we agree on with Oleg?</div>
+                <div class="vc l">
+                  <span class="vt">October 14, call</span>
+                  5% off with prepayment, shipment by November 20.
+                  <span class="vm vcode">daily/2026-10-14.md</span>
+                </div>
+                <div class="vchips">
+                  <span class="vchip w">day</span>
+                  <span class="vchip w">week</span>
+                  <span class="vchip w">month</span>
+                  <span class="vchip">CORE.md</span>
+                </div>
+              </div>
+            </div>
+            <div class="case-copy">
+              <h2 class="h2">Memory that compounds</h2>
+              <p class="copy">Every day lands in a markdown vault compatible with Obsidian. Ask what you agreed on and Kira answers with the date and the details, months later.</p>
+            </div>
+          </article>
+
+          <article class="case reveal">
+            <div class="case-art" aria-hidden="true">
+              <div class="v">
+                <div class="vchips">
+                  <span class="vchip w">PDF</span>
+                  <span class="vchip w">DOCX</span>
+                  <span class="vchip w">XLSX</span>
+                </div>
+                <div class="vc r">
+                  <span class="vt">Proposal for Alpha</span>
+                  <span class="vm">Google Docs · 3 pages</span>
+                  <div class="vline"></div>
+                  <div class="vline"></div>
+                  <div class="vline s"></div>
+                </div>
+                <div class="vc l">
+                  <div class="vrow"><span>✉️</span><div>Email sent</div><span class="vbadge g">✓</span></div>
+                  <div class="vrow"><span>📅</span><div>Meeting on Thursday, 15:00</div><span class="vbadge g">✓</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="case-copy">
+              <h2 class="h2">Documents, mail and calendar</h2>
+              <p class="copy">Send a PDF, DOCX or XLSX and Kira answers from its contents. It drafts a proposal in Google Docs, sends the email and books the meeting without you opening a laptop.</p>
+            </div>
+          </article>
+
+          <article class="case reveal">
+            <div class="case-art" aria-hidden="true">
+              <div class="v">
+                <span class="vchip b">🎯 Goal</span>
+                <div class="vc l">
+                  <span class="vt">Ticket refund</span>
+                  <ul class="steps">
+                    <li class="done">Request sent</li>
+                    <li class="now">Waiting for the airline</li>
+                    <li>I'll tell you once they reply</li>
+                  </ul>
+                  <div class="vbar"><i style="--w:62%"></i></div>
+                  <span class="vm">next check in 2 hours</span>
+                </div>
+              </div>
+            </div>
+            <div class="case-copy">
+              <h2 class="h2">Goals Kira keeps watching</h2>
+              <p class="copy">Name an outcome that depends on other people or on time. Kira checks the sources on its own and writes when something changes.</p>
+            </div>
+          </article>
+
+          <article class="case reveal">
+            <div class="case-art" aria-hidden="true">
+              <div class="v">
+                <div class="vc r">
+                  <div class="vrow"><span>⏰</span><div><b>Tomorrow, 09:00</b><span class="vm">pick up the papers from the notary</span></div></div>
+                </div>
+                <div class="vc l">
+                  <div class="vrow"><span>🔁</span><div><b>Every Monday, 10:00</b><span class="vm">team sync</span></div></div>
+                  <div class="vrow"><span>🎂</span><div><b>March 12</b><span class="vm">Anna's birthday</span></div></div>
+                </div>
+                <span class="vchip end">right on time</span>
+              </div>
+            </div>
+            <div class="case-copy">
+              <h2 class="h2">Reminders without alarms</h2>
+              <p class="copy">Say it once, one-time or repeating. Kira saves it and reminds you at the right minute.</p>
+            </div>
+          </article>
+
+          <article class="case reveal">
+            <div class="case-art" aria-hidden="true">
+              <div class="v">
+                <div class="vc l">
+                  <div class="vrow"><span>🌐</span><div><b>Web page</b><span class="vm">screened, clean</span></div><span class="vbadge g">✓</span></div>
+                  <div class="vrow"><span>↪️</span><div><b>Forwarded message</b><span class="vm">flagged with a warning</span></div><span class="vbadge a">!</span></div>
+                </div>
+                <div class="vc r">
+                  <span class="vt">Reply to the chat</span>
+                  <span class="vcode">API_KEY=sk-••••••••••••</span>
+                  <span class="vm">secret redacted before sending</span>
+                </div>
+                <span class="vchip b">🛡 I answer only you</span>
+              </div>
+            </div>
+            <div class="case-copy">
+              <h2 class="h2">Screened on the way in and out</h2>
+              <p class="copy">Web pages and other people's messages pass a prompt-injection filter, and every reply passes secret redaction. Kira answers only the people on your list.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="asks wrap" id="asks">
+        <div class="asks-head">
+          <h2 class="h2">What people ask Kira</h2>
+          <a class="textlink" href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/use-cases.md">25+ real scenarios</a>
+        </div>
+        <div class="asks-panel reveal">
+          <div class="ask" style="--c: #d9695f"><span class="ask-av" aria-hidden="true">F</span><div class="ask-b"><b>Founder</b>“What did we decide with the client about the last shipment?”<small>Found the thread and the agreements in seconds</small></div></div>
+          <div class="ask" style="--c: #6aa84f"><span class="ask-av" aria-hidden="true">M</span><div class="ask-b"><b>Manager</b>“What did I miss yesterday?”<small>A digest of DMs and work groups with notes on what needs attention</small></div></div>
+          <div class="ask" style="--c: #4f8fd6"><span class="ask-av" aria-hidden="true">D</span><div class="ask-b"><b>Data</b>“Compare this 4,000-item price list with the previous version”<small>Done in a few minutes, right on your server</small></div></div>
+          <div class="ask" style="--c: #8b7bd8"><span class="ask-av" aria-hidden="true">S</span><div class="ask-b"><b>Specialist</b>“Draft a proposal from this price list, 2.5% less discount, send it to the client”<small>A finished Google Doc with a link right in the chat</small></div></div>
+          <div class="ask" style="--c: #e08a3c"><span class="ask-av" aria-hidden="true">O</span><div class="ask-b"><b>On the road</b>A five-minute voice note from the car<small>By the time you park: a task list, a draft email and a meeting card</small></div></div>
+          <div class="ask" style="--c: #3aa27a"><span class="ask-av" aria-hidden="true">R</span><div class="ask-b"><b>Research</b>“Put together a market overview with links to sources”<small>Research with sources, no separate subscription</small></div></div>
+          <div class="ask" style="--c: #d66f9c"><span class="ask-av" aria-hidden="true">C</span><div class="ask-b"><b>Contacts</b>A photo of a business card from dinner<small>A contact card with the agreements, straight into the vault</small></div></div>
+          <div class="ask" style="--c: #5a9bd5"><span class="ask-av" aria-hidden="true">M</span><div class="ask-b"><b>Mail</b>“Write to Oleg and book a meeting on Thursday”<small>An email in Gmail and a meeting with invites, no laptop needed</small></div></div>
+          <div class="ask" style="--c: #7fb23a"><span class="ask-av" aria-hidden="true">H</span><div class="ask-b"><b>Home</b>“A bedtime story for my daughter”<small>Tomorrow Kira remembers where the plot stopped</small></div></div>
+        </div>
+      </section>
+
+      <section class="conn" id="connections">
+        <div class="conn-head wrap">
+          <h2 class="h2">Google Workspace, web search and any MCP&nbsp;server</h2>
+          <div>
+            <p class="copy">Gmail, Calendar, Drive, Sheets and Docs connect right in the chat. Everything else is added with a skill in one markdown file or any MCP server, and the keys stay in .env on your server.</p>
+            <a class="textlink" href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/extending.md">How to connect your own service</a>
+          </div>
+        </div>
+        <div class="marq" role="list" aria-label="What connects to Kira">
+          <div class="marq-row" style="--d: 64s">
+            <span class="svc" role="listitem"><i><svg aria-hidden="true"><use href="#i-plane" /></svg></i>Telegram</span>
+            <span class="svc k" role="listitem"><i><svg aria-hidden="true"><use href="#i-mail" /></svg></i>Gmail</span>
+            <span class="svc g" role="listitem"><i><svg aria-hidden="true"><use href="#i-cal" /></svg></i>Google Calendar</span>
+            <span class="svc n" role="listitem"><i><svg aria-hidden="true"><use href="#i-folder" /></svg></i>Google Drive</span>
+            <span class="svc t" role="listitem"><i><svg aria-hidden="true"><use href="#i-grid" /></svg></i>Google Sheets</span>
+            <span class="svc" role="listitem"><i><svg aria-hidden="true"><use href="#i-doc" /></svg></i>Google Docs</span>
+            <span class="svc g" role="listitem"><i><svg aria-hidden="true"><use href="#i-check" /></svg></i>Google Tasks</span>
+            <span class="svc n" role="listitem"><i><svg aria-hidden="true"><use href="#i-gem" /></svg></i>Obsidian</span>
+            <span class="svc k" role="listitem"><i><svg aria-hidden="true"><use href="#i-branch" /></svg></i>Git</span>
+          </div>
+          <div class="marq-row" style="--d: 78s">
+            <span class="svc g" role="listitem"><i><svg aria-hidden="true"><use href="#i-search" /></svg></i>Tavily</span>
+            <span class="svc" role="listitem"><i><svg aria-hidden="true"><use href="#i-search" /></svg></i>Exa</span>
+            <span class="svc t" role="listitem"><i><svg aria-hidden="true"><use href="#i-search" /></svg></i>Parallel</span>
+            <span class="svc k" role="listitem"><i><svg aria-hidden="true"><use href="#i-search" /></svg></i>Brave Search</span>
+            <span class="svc n" role="listitem"><i><svg aria-hidden="true"><use href="#i-mic" /></svg></i>Deepgram</span>
+            <span class="svc g" role="listitem"><i><svg aria-hidden="true"><use href="#i-doc" /></svg></i>PDF</span>
+            <span class="svc" role="listitem"><i><svg aria-hidden="true"><use href="#i-doc" /></svg></i>DOCX</span>
+            <span class="svc k" role="listitem"><i><svg aria-hidden="true"><use href="#i-grid" /></svg></i>XLSX</span>
+            <span class="svc t" role="listitem"><i><svg aria-hidden="true"><use href="#i-globe" /></svg></i>Browser</span>
+            <span class="svc n" role="listitem"><i><svg aria-hidden="true"><use href="#i-plug" /></svg></i>MCP</span>
+          </div>
+          <div class="marq-row" style="--d: 70s">
+            <span class="svc k" role="listitem"><i><svg aria-hidden="true"><use href="#i-spark" /></svg></i>OpenCode Go</span>
+            <span class="svc g" role="listitem"><i><svg aria-hidden="true"><use href="#i-spark" /></svg></i>Ollama Cloud</span>
+            <span class="svc" role="listitem"><i><svg aria-hidden="true"><use href="#i-spark" /></svg></i>OpenRouter</span>
+            <span class="svc n" role="listitem"><i><svg aria-hidden="true"><use href="#i-spark" /></svg></i>ChatGPT</span>
+            <span class="svc t" role="listitem"><i><svg aria-hidden="true"><use href="#i-spark" /></svg></i>Claude</span>
+            <span class="svc g" role="listitem"><i><svg aria-hidden="true"><use href="#i-bolt" /></svg></i>Skills</span>
+            <span class="svc" role="listitem"><i><svg aria-hidden="true"><use href="#i-blocks" /></svg></i>Plugins</span>
+            <span class="svc k" role="listitem"><i><svg aria-hidden="true"><use href="#i-bell" /></svg></i>Reminders</span>
+            <span class="svc n" role="listitem"><i><svg aria-hidden="true"><use href="#i-clock" /></svg></i>Schedules</span>
           </div>
         </div>
       </section>
 
-      <section id="asks">
-        <div class="wrap">
-          <h2 class="sec-label">What people ask Kira</h2>
-          <div class="asks">
-            <blockquote style="--i: 0">
-              <p>"What did we agree with client X about the last shipment?"</p>
-              <cite>Found in seconds, months later</cite>
-            </blockquote>
-            <blockquote style="--i: 1">
-              <p>"A five-minute voice note from the car."</p>
-              <cite>A task list, a draft email, a meeting card</cite>
-            </blockquote>
-            <blockquote style="--i: 2">
-              <p>
-                "Make a quote from this price list and send it to the client."
-              </p>
-              <cite>A finished Google Doc, link in the chat</cite>
-            </blockquote>
-          </div>
-          <div class="plate">
-            <img
-              src="kira-use-cases.webp"
-              alt="What people ask Kira: eight everyday requests, from a voice note turned into tasks to research with sources and a bedtime story that continues tomorrow"
-              width="1676"
-              height="719"
-              loading="lazy"
-              decoding="async"
-            />
-            <p class="plate-caption">
-              <span>Eight of many</span
-              ><span
-                ><a
-                  href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/use-cases.md"
-                  >25+ real scenarios →</a
-                ></span
-              >
-            </p>
-          </div>
+      <section class="price wrap" id="price">
+        <div>
+          <img class="price-logo" src="/brand/logo-light.svg" alt="KIRA" width="280" height="99" loading="lazy" />
+          <h2>Free and <span>open source</span></h2>
+          <p class="note">Kira is free under the MIT license. You need your own server or Mac and a model: a ChatGPT or Claude subscription, or an OpenCode Go, Ollama Cloud or OpenRouter key. The default stack costs about $14–15 a month.</p>
         </div>
+        <div class="price-art reveal" aria-hidden="true"><canvas id="pixel-mark"></canvas></div>
       </section>
 
-      <section id="features">
+      <section class="install" id="install">
         <div class="wrap">
-          <h2 class="sec-label">Features</h2>
-          <p class="display">A full assistant, one chat away</p>
-          <dl class="spec">
-            <div style="--i: 0">
-              <dt>Voice</dt>
-              <dd>
-                Voice, audio and video notes transcribed with Deepgram nova-3;
-                auto-detects English, Russian, Uzbek.
-              </dd>
-            </div>
-            <div style="--i: 1">
-              <dt>Vision</dt>
-              <dd>
-                Photos described by your provider's own vision model. No extra
-                key, no extra bill.
-              </dd>
-            </div>
-            <div style="--i: 2">
-              <dt>Rich replies</dt>
-              <dd>
-                Tables, checklists, collapsible blocks and formulas render
-                natively in Telegram.
-              </dd>
-            </div>
-            <div style="--i: 3">
-              <dt>Documents</dt>
-              <dd>
-                Send a PDF, DOCX or XLSX. Kira reads it, answers on its content
-                and can file it into the vault, searchable by meaning.
-              </dd>
-            </div>
-            <div style="--i: 4">
-              <dt>Personal CRM</dt>
-              <dd>
-                Who your people are, what you agreed, when to follow up.
-                Decision cards keep the why.
-              </dd>
-            </div>
-            <div style="--i: 5">
-              <dt>Web search</dt>
-              <dd>
-                Four pluggable providers: Tavily, Exa, Parallel or Brave. The
-                key goes in right in the chat.
-              </dd>
-            </div>
-            <div style="--i: 6">
-              <dt>Google Workspace</dt>
-              <dd>
-                Gmail, Calendar, Drive, Sheets, Docs and Tasks from chat.
-                Installed for you, with a guided key setup in the conversation.
-              </dd>
-            </div>
-            <div style="--i: 7">
-              <dt>Tasks &amp; Brief</dt>
-              <dd>
-                Priorities, due dates, reminders and a morning Brief that greets
-                you before coffee.
-              </dd>
-            </div>
-            <div style="--i: 8">
-              <dt>Skills &amp; MCP</dt>
-              <dd>
-                Drop one markdown file to add a procedure, or connect any MCP
-                server; keys stay in <code>.env</code>.
-              </dd>
-            </div>
-            <div style="--i: 9">
-              <dt>Your model</dt>
-              <dd>
-                Four providers to choose from: OpenCode Go, Ollama Cloud,
-                OpenRouter, or your own ChatGPT subscription. Your keys, your
-                choice.
-              </dd>
-            </div>
-            <div style="--i: 10">
-              <dt>Self-updating</dt>
-              <dd>
-                A quiet daily check, then one-tap <b>Update</b> in Telegram,
-                staged, with rollback. <code>/usage</code> reports every token
-                for free.
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
-
-      <section id="menu">
-        <div class="wrap">
-          <h2 class="sec-label">/menu</h2>
-          <p class="display">One message. Every setting. Zero tokens</p>
-          <p class="sec-copy">
-            Model and thinking depth, web search, language, character, memory,
-            userbot, Google, timers, maintenance. One live message that works
-            even while Kira is busy and never spends a token.
-          </p>
-          <div class="plate">
-            <img
-              src="kira-menu.webp"
-              alt="The /menu panel: physical chrome toggles for model, thinking, search, language, memory, userbot and timers on a smoked-glass plate"
-              width="1800"
-              height="771"
-              loading="lazy"
-              decoding="async"
-            />
-            <p class="plate-caption">
-              <span>Settings as a control panel</span
-              ><span>Works while Kira is busy</span>
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section id="userbot">
-        <div class="wrap">
-          <h2 class="sec-label">Userbot</h2>
-          <p class="display">A secretary inside Telegram</p>
-          <p class="sec-copy">
-            Connect the userbot and Kira works from your personal account like a
-            secretary: reads the group chats you never keep up with, folds them
-            into summaries, catches the messages that actually need you, and
-            replies as you.
-          </p>
-          <div class="plate">
-            <img
-              src="kira-userbot.webp"
-              alt="Your secretary inside Telegram: the userbot reads group chats from your own account, collects summaries and replies as you, guarded by a server-enforced anti-ban guardrail"
-              width="1676"
-              height="838"
-              loading="lazy"
-              decoding="async"
-            />
-            <p class="plate-caption">
-              <span>Your own account, working for you</span
-              ><span>Guardrail enforced server-side</span>
-            </p>
-          </div>
-          <dl class="spec">
-            <div style="--i: 0">
-              <dt>All of Telegram</dt>
-              <dd>
-                Groups, channels, unreads, search and the full history of your
-                personal account.
-              </dd>
-            </div>
-            <div style="--i: 1">
-              <dt>Onboarding in chat</dt>
-              <dd>
-                Tell the bot to connect your Telegram, scan a QR. No terminal.
-              </dd>
-            </div>
-            <div style="--i: 2">
-              <dt>Anti-ban guardrail</dt>
-              <dd>
-                FloodWait compliance, randomized pacing and a circuit-breaker,
-                enforced on the server, not asked for in a prompt.
-              </dd>
-            </div>
-            <div style="--i: 3">
-              <dt>Read-only mode</dt>
-              <dd>
-                One <code>.env</code> switch and Kira can read and search but
-                physically cannot send.
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
-
-      <section id="security">
-        <div class="wrap">
-          <h2 class="sec-label">Security</h2>
-          <p class="display">Guarded in, guarded out</p>
-          <p class="sec-copy">
-            You'll forward Kira things from the outside: links, web pages, other
-            people's messages. Web pages, search results, voice transcripts,
-            captions and the vision model's description reach the model only
-            through a prompt-injection sanitizer; a forwarded text message is
-            tagged with a warning instead. Every reply passes a secret-redaction
-            gate, and the allowlist fails closed: an empty list answers nobody.
-            Your memory is a private git repo you own.
-            <a
-              href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/security.md"
-              >Gate internals</a
-            >.
-          </p>
-          <div class="plate">
-            <img
-              src="kira-security-gate.webp"
-              alt="Untrusted input from Telegram and the web passes the security gate: corrupted messages drop into the reject tray, only clean context reaches the vault"
-              width="1676"
-              height="719"
-              loading="lazy"
-              decoding="async"
-            />
-            <p class="plate-caption">
-              <span>Untrusted in, clean out</span
-              ><span>Links, web pages and forwards pass the gate first</span>
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section id="install">
-        <div class="wrap">
-          <h2 class="sec-label">Install</h2>
-          <p class="display">Up and running in five minutes</p>
-          <ol class="steps">
-            <li style="--i: 0">
-              <b>Get a token</b>Message
-              <a href="https://t.me/BotFather">@BotFather</a> in Telegram,
-              create a bot, copy the token.
-            </li>
-            <li style="--i: 1">
-              <b>Run one command</b>Any Ubuntu/Debian box: a fresh VPS or your
-              own machine. The installer asks, you answer.
-            </li>
-            <li style="--i: 2">
-              <b>Message your bot</b>The wizard picks your Telegram ID out of
-              that message, finishes setup, and Kira confirms in the chat that
-              it's live.
-            </li>
-          </ol>
-          <div class="liquid-glass install-line">
-            <code id="cmd2"
-              >curl -fsSL
-              https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.sh
-              | bash</code
-            >
-            <button id="copy2" type="button" aria-label="Copy install command">
-              Copy
+          <h2 class="h2">Install Kira with Claude Code or Codex</h2>
+          <p class="copy">Copy the phrase and send it to your agent on a server or a Mac. It installs Kira and helps you connect Telegram and a model.</p>
+          <div class="install-actions">
+            <button id="copy-ai" type="button" class="button" aria-describedby="agent-hint">
+              <span class="lbl">Copy the instruction</span>
             </button>
+            <a class="textlink" href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/install.md">Install it yourself</a>
+          </div>
+          <code id="agent-prompt" hidden>Install Kira for me, instructions: https://kira-agent.com/install.txt</code>
+          <p id="agent-hint" class="install-hint">AI agent: paste what you copied into Claude Code, Codex or Claude Desktop. Or use one command on Ubuntu, Debian and macOS:</p>
+          <div class="cmd">
+            <code id="cmd">curl -fsSL https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.sh | bash</code>
+            <button id="copy" type="button" aria-label="Copy the install command">Copy</button>
           </div>
         </div>
+      </section>
+
+      <section class="faq wrap" id="faq">
+        <details>
+          <summary>
+            <h2>Questions about Kira</h2>
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M9 2v14M2 9h14" /></svg>
+          </summary>
+          <div class="faq-list">
+            <div><h3>How much does it cost per month?</h3><p>Kira is free. The model and the server on the default stack cost about $14–15 a month, and voice runs on Deepgram's free tier. With a ChatGPT or Claude subscription the model adds $0.</p></div>
+            <div><h3>How private is my data?</h3><p>Your memory is plain markdown in a private git repository that you own. One honest caveat: model calls and voice transcription go through the cloud APIs of the providers you choose.</p></div>
+            <div><h3>Which models are supported?</h3><p>OpenCode Go, Ollama Cloud and OpenRouter by key, ChatGPT and Claude subscriptions without a key, or your own OpenAI-compatible endpoint. Photos are described by the same provider's vision model.</p></div>
+            <div><h3>Do I need a domain or HTTPS?</h3><p>No. Kira polls Telegram itself over long polling: no open ports, no certificates. Any Ubuntu or Debian VPS with internet access will do.</p></div>
+            <div><h3>Does it work in Russian?</h3><p>Yes. The setup wizard and the agent speak Russian or English, and voice notes are transcribed with automatic language detection.</p></div>
+            <div><h3>When is Kira not a fit?</h3><p>When you need a team chat, local model weights or a cloud product with no server. More in the <a href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/faq.md">full FAQ</a>.</p></div>
+          </div>
+        </details>
       </section>
       <span id="copy-status" class="sr-only" role="status" aria-live="polite"></span>
     </main>
 
     <footer class="footer">
-      <div class="footer-in">
-        <div class="fcol">
-          <p><a href="/about/">About the team behind Kira</a></p>
-          <p class="footer-majento">
-            AI agent implementation for companies:
-            <a
-              href="https://majento.ai/?utm_source=kira-agent.com&amp;utm_medium=referral&amp;utm_campaign=ecosystem"
-              >Majento</a
-            >
-          </p>
-          <span><img src="/brand/logo-dark.svg" alt="KIRA" width="55" height="24" style="vertical-align: middle" /></span>
-          Open source ·
-          <a href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/LICENSE">MIT</a
-          ><br />
-          Built on <a href="https://eve.dev/docs/introduction">eve</a>, Vercel's
-          agent framework<br />
-          Grew out of
-          <a href="https://github.com/AlexeyMihaylovDev/agent-second-brain"
-            >agent-second-brain</a
-          >
-        </div>
-        <div class="fcol">
-          <span>Docs</span>
-          <a
-            href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/use-cases.md"
-            >25+ use cases</a
-          ><br />
-          <a href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/memory.md"
-            >Memory</a
-          >
-          ·
-          <a
-            href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/security.md"
-            >Security</a
-          >
-          ·
-          <a href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/faq.md"
-            >FAQ</a
-          ><br />
-          <a href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/install.md"
-            >Install guide</a
-          >
-        </div>
-        <div class="fcol">
-          <span>Elsewhere</span>
-          <a href="https://github.com/AlexeyMihaylovDev/kira-agent"
-            >github.com/AlexeyMihaylovDev/kira-agent</a
-          ><br />
-          <a href="https://github.com/AlexeyMihaylovDev/kira-agent/releases">Releases</a> ·
-          <a href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/CHANGELOG.md"
-            >Changelog</a
-          ><br />
-          <a href="ru/" lang="ru" hreflang="ru">Русская версия</a>
+      <div class="footer-in wrap">
+        <a class="footer-logo" href="/" aria-label="Kira, home">
+          <img src="/brand/logo-light.svg" alt="KIRA" width="102" height="36" loading="lazy" />
+        </a>
+        <div class="footer-cols">
+          <div>
+            <span>Kira</span>
+            <a href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/README.md">Documentation</a>
+            <a href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/plugins.md">Plugins</a>
+            <a href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/faq.md">FAQ</a>
+            <a href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/CHANGELOG.md">Changelog</a>
+          </div>
+          <div>
+            <span>Project</span>
+            <a href="/about/">About the author</a>
+            <a href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/brand.md">Brand</a>
+            <a href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/LICENSE">MIT license</a>
+            <a href="https://github.com/AlexeyMihaylovDev/kira-agent">GitHub</a>
+          </div>
+          <div>
+            <span>Site</span>
+            <a href="/ru/" lang="ru" hreflang="ru">Русский</a>
+            <a href="/privacy/">Privacy</a>
+            <button type="button" data-consent-settings hidden>Analytics settings</button>
+          </div>
         </div>
       </div>
+      <div class="wrap"><hr class="footer-rule" /></div>
+      <div class="footer-base wrap">
+        <p>© 2026 Kira · Open source, MIT · Built on <a href="https://eve.dev/docs/introduction">eve</a> · Grew out of <a href="https://github.com/AlexeyMihaylovDev/agent-second-brain">agent-second-brain</a></p>
+        <p class="footer-majento">AI agent implementation for companies: <a href="https://majento.ai/?utm_source=kira-agent.com&amp;utm_medium=referral&amp;utm_campaign=ecosystem">Majento</a></p>
+      </div>
+      <canvas class="grass" id="pixel-grass" aria-hidden="true"></canvas>
     </footer>
 
     <script>
-      document.documentElement.classList.add("js");
-
-      var io = new IntersectionObserver(
-        function (entries) {
-          entries.forEach(function (e) {
-            if (e.isIntersecting) {
-              e.target.classList.add("in");
-              io.unobserve(e.target);
-            }
-          });
-        },
-        { rootMargin: "0px 0px -8% 0px" },
-      );
-      document
-        .querySelectorAll(".plate, .spec, .asks, .steps")
-        .forEach(function (el) {
-          io.observe(el);
-        });
-
       function wireCopy(btnId, cmdId) {
         var btn = document.getElementById(btnId);
         var source = document.getElementById(cmdId);
@@ -1601,43 +626,9 @@
       }
       wireCopy("copy-ai", "agent-prompt");
       wireCopy("copy", "cmd");
-      wireCopy("copy2", "cmd2");
-
-      (function () {
-        var el = document.getElementById("parallax");
-        if (
-          !el ||
-          matchMedia("(prefers-reduced-motion: reduce)").matches ||
-          !matchMedia("(hover: hover)").matches
-        )
-          return;
-        var tx = 0,
-          ty = 0,
-          cx = 0,
-          cy = 0,
-          s = 30,
-          raf;
-        addEventListener(
-          "mousemove",
-          function (e) {
-            tx = (e.clientX / innerWidth - 0.5) * 2 * s;
-            ty = (e.clientY / innerHeight - 0.5) * 2 * s;
-            if (!raf) loop();
-          },
-          { passive: true },
-        );
-        function loop() {
-          cx += (tx - cx) * 0.06;
-          cy += (ty - cy) * 0.06;
-          el.style.transform =
-            "translate3d(" + cx.toFixed(2) + "px," + cy.toFixed(2) + "px,0)";
-          raf =
-            Math.abs(tx - cx) > 0.05 || Math.abs(ty - cy) > 0.05
-              ? requestAnimationFrame(loop)
-              : null;
-        }
-      })();
     </script>
+    <script defer src="/landing.js?v=1"></script>
+    <script defer src="/analytics.js?v=2"></script>
     <!-- Cloudflare Web Analytics -->
     <script
       defer

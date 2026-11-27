@@ -1,49 +1,31 @@
-# KIRA brand
+# Kira brand
 
-The logo is two leaves and the word **KIRA**. All files live in [`docs/brand/`](brand/) and are served at `https://kira-agent.com/brand/…`. Every SVG is paths only: no fonts, no `<text>`, no effects.
+Kira's logo is the word **KIRA** cut out of a folded paper ribbon. Each letter sits on its own deep green panel, and the folds between the panels show in mint and lime. Every SVG is paths only: no fonts, no `<text>`, no effects.
+
+## Assets
+
+| Files in [brand/](brand/)                                          | Use                                                                                                                                                           |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `logo-light.svg`, `logo-dark.svg`                                  | Full logo. The two files are identical: the letters are filled, so one version works on light and dark backgrounds. Transparent PNG exports at 480 and 960 px |
+| `logo-mono-black.svg`, `logo-mono-white.svg`                       | One-color production: the ribbon silhouette with the letters knocked out. Transparent PNG exports at 480 and 960 px                                           |
+| `mark.svg`, `mark-dark.svg`, `mark-180.png`, `mark-512.png`        | Standalone symbol, the K panel with its first fold, for avatars and small placements                                                                          |
+| `mark-mono-black.svg`, `mark-mono-white.svg`                       | Standalone symbol in one color                                                                                                                                |
+| `mark-tint.svg`                                                    | Pale symbol for quiet backgrounds                                                                                                                             |
+| `og-light.png`, `og-dark.png`, `og-light-ru.png`, `og-dark-ru.png` | English and Russian link previews, 1280 × 640 px                                                                                                              |
+
+The site root includes the SVG favicon, an ICO with 16, 32 and 48 px frames, PNG favicons at 32, 192 and 512 px, and a 180 px Apple touch icon on a cream tile.
 
 ## Colors
 
-| Role                          | Hex                   | Where                                |
-| ----------------------------- | --------------------- | ------------------------------------ |
-| Large left leaf               | `#A4DC55`             | every color variant, favicon         |
-| Small right leaf              | `#368AD2`             | every color variant, favicon         |
-| Letters on a light background | `#1A2327`             | `logo-light`                         |
-| Letters on a dark background  | `#E3E8EC`             | `logo-dark`                          |
-| Monochrome                    | `#000000` / `#FFFFFF` | `logo-mono-black`, `logo-mono-white` |
+| Role                        | Hex       |
+| --------------------------- | --------- |
+| Panels                      | `#08451E` |
+| Letters and page background | `#FDF8EC` |
+| Mint fold                   | `#98F4C1` |
+| Lime fold                   | `#C4ED2D` |
 
-The small leaf always sits on top of the large one.
+The landing page takes its palette from the logo: cream canvas, deep green for accents and links, lime for buttons, mint for tints.
 
-## Variants
+## Usage
 
-| File                                          | Use it on                                                                   |
-| --------------------------------------------- | --------------------------------------------------------------------------- |
-| `logo-light.svg` (`.png`, `@2x.png`)          | white or light backgrounds: README in light theme, documents, light OG card |
-| `logo-dark.svg` (`.png`, `@2x.png`)           | black or dark backgrounds: the website, README in dark theme, dark OG card  |
-| `logo-mono-black.svg` / `logo-mono-white.svg` | one-color printing, stamps, embossing, places where color is not available  |
-| `mark.svg` (`mark-180.png`, `mark-512.png`)   | the two leaves alone: favicon, app icon, avatar, very small sizes           |
-| `mark-mono-black.svg` / `mark-mono-white.svg` | the leaves alone in one color                                               |
-| `og-light.png`, `og-dark.png`, `og-*-ru.png`  | link previews and the GitHub social preview, 1280×640                       |
-
-Site icons at the site root: `favicon.svg`, `favicon.ico` (16, 32, 48), `favicon-32.png`, `favicon-192.png`, `favicon-512.png`, `apple-touch-icon.png` (180, white tile).
-
-The monochrome version draws the leaves with a gap between them; use its own files, do not recolor the color version.
-
-## Clear space and size
-
-- Clear space around the full logo: at least half the height of the letters KIRA on every side. Nothing else (text, edges, other marks) goes inside it.
-- Smallest full logo: 96 px wide on screen, 25 mm in print. Below that use the leaves alone.
-- Smallest leaves alone: 16 px.
-
-## Do not
-
-- Recolor the leaves, swap their colors, add gradients, outlines or shadows.
-- Stretch, squash, rotate or skew the logo; scale only proportionally.
-- Retype the word KIRA in another font or rebuild it from text: use the files.
-- Move the leaves relative to the letters or change the spacing between the letters.
-- Put `logo-light` on a dark background or `logo-dark` on a light one.
-- Place the logo on a busy photo without a calm area under it.
-
-## Source
-
-The letters come from Benzin Semibold (Supremat), converted to outlines. The font file itself is not part of this repository and is not needed to use the logo.
+Scale the artwork proportionally and leave at least half the height of the letters as clear space. Use the full logo at 96 px wide or larger; below that, use the symbol alone. Do not recolor the panels or folds, redraw the letters in a font, or rearrange the panels.
