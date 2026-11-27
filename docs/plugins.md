@@ -1,0 +1,406 @@
+# Plugins
+
+A plugin is how Kira grows: a folder you bring from anywhere, install with one command and
+remove with another. It carries skills, code and MCP servers, so a new capability costs no
+edit to the shipped tree and no fork (ADR-0008). The format is
+[Agent Plugins 1.0.0](https://agent-plugins.org) — the same folder Codex, Cursor and Kiro
+read, so nothing here is Kira's own invention.
+
+A plugin of skills alone Kira may write and install herself, the way she writes a skill. A
+plugin with `mcp.json` or `sh.kira/` runs code inside the agent's process with this
+installation's keys in its environment, so it is installed from your terminal or by your tap:
+Kira runs `kira plugin propose <folder>`, you get a message built by code with what the plugin
+will run and an **Install** button, and the Bridge installs it after the tap, outside her turn
+(ADR-0009). The tap marks your intent on the regular path; it does not stop a model that has
+already been talked into misusing `bash`. What that means for you is at the end, under
+[What you risk](#what-you-risk).
+
+## Install one
+
+```bash
+kira plugin add trace                         # a name from a Marketplace
+kira plugin add AlexeyMihaylovDev/kira-plugins/trace       # owner/repo[/subdir][@ref]
+kira plugin add AlexeyMihaylovDev/kira-plugins/trace@v1.2  # pin a tag, a branch or a full sha
+kira plugin add https://github.com/you/my-plugin.git
+kira plugin add ./my-plugin                   # a folder on this machine
+```
+
+`add` prints what the folder carries before anything moves into place:
+
+```
+  trace 0.1.0 — skills: trace; code: sh.kira; mcp: files
+```
+
+Before your first install it prints the accepted risk once. If the plugin brings stdio MCP
+servers or its own services, it prints their commands and asks
+`Start these processes on this machine? [y/N]` — `--trust` answers yes without asking. A
+non-interactive shell (a script, Kira's own `bash`) does not install a plugin with `mcp.json`
+or `sh.kira/` at all: `add` refuses and names `kira plugin propose`.
+
+What happens next depends on what the plugin carries:
+
+- 📋 **Skills only** — they work from the next turn. No build, no restart.
+- ⚙️ **An eve Extension in `sh.kira/`, or MCP servers you trust** — their code and their
+  connections live inside a version, so Kira builds a new one with the plugin in it and
+  restarts the agent, on the same rails as `kira update`. A build that fails takes the install
+  back and leaves the running version alone: installing a plugin cannot break the box
+  (ADR-0003).
+- 🔌 **Services only** — a `sh.kira/` with `services/` and no `package.json` never enters a
+  version. Nothing is rebuilt and nothing restarts: `trust` writes the units and starts them,
+  and that is the whole installation.
+
+## The commands
+
+| Command                                     | What it does                                                                                              |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `kira plugin add <name\|source> [--trust]`  | Install by name from a Marketplace, or from a folder, `owner/repo[/subdir][@ref]`, `https://…` or `git@…` |
+| `kira plugin list`                          | What is installed: version, sha, `enabled`/`disabled`, `trusted`/`untrusted`, components, source          |
+| `kira plugin list --available`              | What your marketplaces offer, and which of it you already have                                            |
+| `kira plugin update [name] [--force]`       | Pull the tracked ref, printing `old → new`; without a name, every plugin                                  |
+| `kira plugin enable <name>`                 | Turn a plugin back on — skills return on the next turn                                                    |
+| `kira plugin disable <name>`                | Turn it off without removing it                                                                           |
+| `kira plugin trust <name>`                  | Allow its MCP servers and services to run as processes on this machine                                    |
+| `kira plugin untrust <name>`                | Stop those processes and remove their units; skills keep working                                          |
+| `kira plugin remove <name>`                 | Remove the plugin; its data in `data/plugin-data/<name>/` is kept                                         |
+| `kira plugin sync`                          | Repair: rebuild `plugins.json` from the folders and reinstall whatever is missing                         |
+| `kira plugin marketplace add\|remove\|list` | Your lists of plugins that install by name                                                                |
+| `kira plugin propose <folder>`              | Ask the owner in Telegram to install a plugin with code or MCP; the Bridge installs it after the tap      |
+
+`kira plugin` with no arguments prints the same list. Every command that changes state takes
+the same lock as `kira update`, so one run at a time: start a second while an update is in
+flight and it says so instead of colliding with it.
+
+## Where a plugin lives
+
+Everything sits in the Custom layer or beside it, so `kira update` never touches it:
+
+| Path                                     | What it is                                                                                                                                     |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data/custom/plugins/<name>/`            | the plugin itself — a git checkout pinned to one sha, or a copy of your folder                                                                 |
+| `data/custom/plugins/<name>.config.json` | your settings for the plugin's code, read at start and never baked into a build                                                                |
+| `data/custom/plugins/<name>.env`         | environment for the plugin's MCP servers, one `KEY=value` per line                                                                             |
+| `data/plugin-data/<name>/`               | the plugin's own data (`PLUGIN_DATA`) — survives an update of the plugin and even its removal                                                  |
+| `data/custom/plugins.json`               | one state file: `name`, `source`, `ref`, `sha`, `digest`, `enabled`, `trusted`, `installedAt`, plus your marketplaces and the ports handed out |
+| `data/marketplace-cache/`                | the marketplace lists as last read                                                                                                             |
+
+`plugins.json` is the source of truth. Delete the folders, move the installation, restore an
+old backup — `kira plugin sync` puts every plugin back at its recorded sha. A folder that is
+there without an entry is taken back into the file; an entry whose folder is gone is
+refetched. A `sync` that restores a plugin with code says so: the code reaches the running
+version with the next `kira update`.
+
+The config and env files live _beside_ the plugin folder, not inside it, because an update
+overwrites the folder and your values have to survive that.
+
+## Enabled and trusted
+
+Two independent flags, and `list` prints both:
+
+- **enabled** — the plugin's skills and code are loaded. `kira plugin disable` switches them
+  off and keeps everything on disk.
+- **trusted** — the plugin's MCP servers and long-running services may run as processes on
+  your machine. A fresh install is untrusted: text in a prompt and a process on the host are
+  not one switch.
+
+An untrusted plugin still works, just quieter: skills load, stdio MCP servers and services
+stay down. `kira plugin trust <name>` starts them; `untrust`, `disable` and `remove` stop them
+and remove their units. Trusting a plugin with MCP servers also rebuilds the version, because
+its connections are generated into one; a plugin with only services just gets its units.
+
+Skill names are global, so `add` refuses two plugins that offer the same skill name — one of
+them would go dark without saying so. Your own skill in `data/custom/agent/skills/` wins over
+a plugin's skill of the same name, and a plugin's skill wins over a bundled one.
+
+## What `kira update` does to plugins
+
+Every enabled plugin that carries code is rebuilt with the eve the new version runs. That is
+why a plugin never ships `dist/` and never falls behind an eve bump: the folder, its config,
+its data and its trust flag stay exactly as they were, and only the build is redone.
+
+A plugin whose code does not build against the new eve does not stop the update. The version
+is built without it, the plugin is switched off, and one Alert names it:
+
+```bash
+kira plugin update <name>
+kira plugin enable <name>
+```
+
+`kira plugin update` follows the ref recorded at install — a branch, a tag or a sha — and
+prints `old → new`. It refuses to touch a folder you edited in place (the `digest` in
+`plugins.json` says it changed) until you pass `--force`; that way local edits are never
+overwritten in silence. An entry a Marketplace pinned to a commit has nothing to follow: to
+move it, `remove` and `add` it again.
+
+When an update changes a plugin's content, its units — services and MCP proxies — are
+restarted onto the new code right there, so a plugin that only carries services never needs
+`kira update` to run its new version.
+
+## Marketplace
+
+A Marketplace is a list of plugins in a git repository — `name` to source, nothing more. No
+central place, and a list of your own needs nobody's approval. Kira reads
+`.agents/plugins/marketplace.json`, the convention of Codex, so the same list works for its
+users too.
+
+```bash
+kira plugin list --available          # what is on offer
+kira plugin marketplace add you/your-plugins
+kira plugin marketplace list
+kira plugin marketplace remove your-plugins
+```
+
+The default list is `AlexeyMihaylovDev/kira-plugins`, and it stays in place when you add your own. It is
+the one list that is reviewed: an entry gets there by a pull request, after a maintainer has
+read the commit it names — what starts on the machine, which keys are read, where the plugin
+connects (ADR-0029). The same plugins, with their authors and repositories, are at
+[kira-agent.com/plugins](https://kira-agent.com/plugins). Being listed means that commit was
+read; it does not make a plugin safe for every machine, so [What you risk](#what-you-risk)
+still applies. To get your own plugin listed, follow
+[PUBLISH.md](https://github.com/AlexeyMihaylovDev/kira-plugins/blob/main/PUBLISH.md).
+
+Lists are cached under `data/marketplace-cache/`; offline, the cache is used and marked as
+possibly stale. A name offered by two lists is refused with an `add <name>@<list>` hint, and
+an entry whose manifest calls the plugin something else is refused before anything is
+installed — to the code every list is an untrusted file, the reviewed one included.
+
+### Install count
+
+After a plugin from the default list is installed, Kira sends its name to kira-agent.com, and
+the site shows how many times each plugin was installed. This is the only thing Kira sends
+that you did not ask for, so here is all of it:
+
+```
+POST https://kira-agent.com/api/plugins/installs
+{"name":"trace"}
+```
+
+No identifier of the installation, no version, no model, no keys. The site sees the address
+of your server, as any site does; it keeps a salted hash of it for a day, so that one machine
+is not counted twice, and never the address itself. The command prints a line before it
+sends; after a tap in Telegram that line is in the message that says the plugin is installed,
+and the name leaves after the message. A plugin from your own list, from a repository or from
+a folder you install in the terminal is never counted, and neither are updates. A plugin
+installed by a tap arrives as a folder, so it is counted by its name - when the default list
+has that name.
+
+`KIRA_PLUGIN_STATS=off` in `.env` turns it off; so does `DO_NOT_TRACK=1` in the environment.
+The request is the last thing an install does, gives up after 2.5 seconds and cannot fail it.
+
+## Write your own
+
+The smallest plugin is a manifest and one skill:
+
+```
+my-plugin/
+  plugin.json
+  skills/
+    weather/
+      SKILL.md
+```
+
+```json
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "my-plugin",
+  "version": "0.1.0",
+  "description": "What it does, in one line."
+}
+```
+
+`$schema` and `name` are the only required fields. A name is 1–64 lowercase letters, digits,
+hyphens and periods, starts and ends alphanumeric, and contains no `--` or `..`. Kira
+validates the manifest locally and never fetches the schema over the network.
+
+Two limits worth knowing before you package anything: symlinks are refused outright, and a
+plugin is capped at 2000 files, 50 MB and 16 levels of nesting. A broken component does not
+take the others down — a plugin with an unusable `mcp.json` still gives you its skills, and
+`kira plugin list` prints the diagnostic.
+
+While you write, install the folder itself: `kira plugin add ./my-plugin`. It is copied into
+the store rather than linked, and `kira plugin update my-plugin` copies it again from the same
+path.
+
+### Skills
+
+`skills/<name>/SKILL.md`, exactly one level deep, in the
+[Agent Skills](https://agentskills.io) format with `name` and `description` in the
+frontmatter. Keep the description within 120 UTF-16 code units, as a trigger condition ("Use when…"): before the skill is
+loaded, that line is all the model sees. Everything else about skills is in
+[extending.md](extending.md) — a plugin's skill is an ordinary skill that happens to arrive in
+a folder.
+
+`kira plugin add` and `propose` warn about longer skill descriptions for all sources,
+including local `data/custom/plugin-drafts/`. The build continues, and the prompt
+index truncates the description to 120 UTF-16 code units.
+
+### Code: an eve Extension under `sh.kira/`
+
+`sh.kira` is Kira's namespace, and it holds two different things: an eve Extension, which is
+`sh.kira/package.json`, and services, which are `sh.kira/services/<svc>/service.json`. Either
+alone is fine. The manifest has to declare the namespace in both cases — a `sh.kira/` no
+manifest claims is ignored, with a diagnostic in `kira plugin list`.
+
+For code, declare the key and put a real eve Extension package in the folder:
+
+```json
+{ "extensions": { "sh.kira": {} } }
+```
+
+```
+my-plugin/
+  sh.kira/
+    package.json          # eve.extension.{source,dist} — write it with: eve extension init
+    tsconfig.json         # required: eve emits declarations with tsc and refuses without one
+    extension/extension.ts
+```
+
+Ship no `dist/`. Kira builds it inside the version: a copy of the plugin, `npm ci` without dev
+and peer dependencies, `eve extension build` with the very eve that will run it, a generated
+mount at `agent/extensions/<ns>.ts`, then the normal build, the probe, the flip and a restart.
+`<ns>` is your plugin's name with `.` and `-` folded to `_`, and it is also the prefix on
+every tool your extension contributes — `my_plugin__forecast`.
+
+Owner settings come from `data/custom/plugins/<name>.config.json`. Declare their shape and
+read the bound values through the handle; the generated mount passes the file's contents to it
+at start, so a changed setting costs a restart, not a rebuild:
+
+```ts
+// sh.kira/extension/extension.ts
+import { defineExtension } from "eve/extension";
+import { z } from "zod";
+
+export default defineExtension({ config: z.object({ city: z.string() }) });
+```
+
+An extension cannot declare `agent.ts`, `sandbox`, `schedules` or nested extensions — those
+belong to the agent that mounts it. A plugin has no schedules of its own for the same reason:
+eve refuses them.
+
+### MCP servers: `mcp.json`
+
+```json
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "files": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["server.mjs", "--root", "${PLUGIN_DATA}"],
+      "env": { "FILES_LOG": "${PLUGIN_DATA}/log" }
+    },
+    "search": {
+      "type": "streamable-http",
+      "url": "https://mcp.example.com/mcp",
+      "headers": { "Authorization": "Bearer ${SEARCH_TOKEN}" }
+    }
+  }
+}
+```
+
+Both transports work, and both need `trusted`:
+
+- **`streamable-http` and `sse`** become a generated connection named
+  `mcp-<name>--<server>` — the file `agent/connections/mcp-<name>--<server>.ts` inside the
+  version. eve accepts lowercase letters, digits and dashes in a connection name, so both
+  halves are folded into that alphabet: a server called `Trace.Viewer` becomes
+  `trace-viewer`. The model finds its tools through `connection_search` like any other
+  connection and calls them `connection__mcp-trace--viewer__<tool>`. `${VAR}` in a header is
+  filled at run time from `data/custom/plugins/<name>.env`, so no token is baked into a
+  build. The URL must be absolute `https://` (plain `http://` only for loopback), with no user
+  information and no fragment.
+- **`stdio`** runs as a systemd unit, `kira-mcp-<name>-<server>.service`, with the **MCP
+  proxy** in front of it: Kira's own service holds your server on its stdio and exposes it to
+  the agent over streamable HTTP on `127.0.0.1:<port>/mcp` behind a bearer. The token lives in
+  `data/plugin-data/<name>/mcp-<server>.token` at mode `0600`; `GET /health` answers without
+  it. `Restart=on-failure`, so a crashed server comes back.
+
+`command` is a single token — a bare executable name or a `./`-relative path inside the plugin
+— never a shell string. `${PLUGIN_ROOT}` and `${PLUGIN_DATA}` are expanded once in `args`,
+`env` and `cwd`; the working directory defaults to `PLUGIN_ROOT`.
+
+What a stdio server sees in its environment is the point of the proxy: `PATH`, `HOME`,
+`PLUGIN_ROOT`, `PLUGIN_DATA`, whatever `mcp.json` declares, and whatever you wrote in
+`<name>.env`. Nothing else from the agent's environment reaches it — no Telegram token, no
+provider key.
+
+Ports are handed out at `trust`, from 8730 up, recorded in `plugins.json` and stable until the
+plugin is removed.
+
+### A long-running service
+
+A plugin that needs its own process — a viewer, a worker, anything that must outlive a restart
+of the agent — declares it under `sh.kira/`, next to the same `extensions` key and with no
+`package.json` needed:
+
+```
+my-plugin/
+  sh.kira/
+    services/
+      viewer/
+        service.json
+        server.mjs
+```
+
+```json
+{ "command": "node", "args": ["server.mjs"], "port": 8726 }
+```
+
+Kira writes the unit `kira-plugin-<name>-<svc>.service` and starts it only while the plugin is
+enabled **and** trusted, with `Restart=on-failure`. The working directory is the service's own
+folder, and the environment is exactly four variables:
+
+| Variable            | What it holds                                                            |
+| ------------------- | ------------------------------------------------------------------------ |
+| `KIRA_SERVICE_PORT` | the port to listen on — bind `127.0.0.1` and nothing else                |
+| `KIRA_DATA_DIR`     | absolute path of Kira's data directory, for reading things like `trace/` |
+| `PLUGIN_ROOT`       | the plugin folder in the store                                           |
+| `PLUGIN_DATA`       | `data/plugin-data/<name>/`, yours to write in                            |
+
+The plugins Kira ships in `AlexeyMihaylovDev/kira-plugins` are TypeScript run by Node directly —
+`"command": "node", "args": ["server.ts"]`, with no build step — while a service of your own may
+be any command at all: the contract is only `service.json` and those four variables.
+
+`port` in `service.json` is a preference: Kira uses it when free and hands out the next free
+port otherwise, which is why the number arrives through `KIRA_SERVICE_PORT` rather than a
+constant in your code. A plugin with services but no extension needs no version build — only
+its units, and `kira plugin update` restarts them onto the code it just brought.
+
+Units are Linux-only. On a machine without systemd the commands print `no systemd` and carry
+on: state is still recorded, so the same installation on a server brings the processes up.
+
+## Check it
+
+```bash
+kira plugin list      # per plugin: flags, components, source, diagnostics
+kira doctor           # the Plugins section
+kira plugin sync      # what doctor tells you to run when the two disagree
+```
+
+`kira doctor` reads the manifests, compares `plugins.json` with `data/custom/plugins/`, says
+whether each code plugin is really built into the running version, and checks the expected
+units — `is-active` for every one of them, plus `GET /health` for each MCP proxy.
+
+## What you risk
+
+Read this once, then decide per plugin.
+
+A plugin's code runs inside the agent's process, and `bash` inside its skill runs with the
+agent's environment. Both therefore see every key of this installation: the Telegram token,
+the model provider, everything else in `.env`. Installing someone else's plugin means handing
+it those keys. Checking the manifest does not help — `plugin.json` describes what is inside,
+not what it does.
+
+This is an accepted risk, not an oversight (ADR-0008): isolating secrets from the shell is a
+separate, deferred piece of work, and plugins do not bring it closer. What the rails do
+instead is keep the decision yours and make it visible:
+
+- only the owner installs, only from the terminal, never the model and never from Telegram;
+- `trusted` is a second, explicit yes before any plugin process runs on your machine;
+- an MCP server gets less than the agent does: its own environment, `PLUGIN_ROOT` and
+  `PLUGIN_DATA`, and nothing more;
+- a plugin that fails to build never reaches the running version.
+
+Your own plugin is a risk you can see. Someone else's is not — read the code before you
+install it, or pin it to a sha you have read.
+
+The rest of the security picture is in [security.md](security.md).

@@ -1,0 +1,657 @@
+import { stepLimitNotice } from "#lib/model-response.ts";
+// Срабатывание одного напоминания:
+//   node --env-file-if-exists=.env scripts/reminders/fire.ts <id>
+// Запускает её минутный тик (agent/lib/reminder-tick.ts) на строке, которую уже перевёл в
+// fired. В срок идёт один ход агента: текст напоминания — это промпт, агент выполняет его
+// свежей сессией с инструментами, а код отправляет финальный текст хода в чат и тему, где
+// напоминание попросили. Ход упал, вышел со status "failed" или промолчал — код шлёт сам
+// начало текста напоминания (до ALERT_EXCERPT знаков) и строку «не выполнено»: короткое
+// напоминание доходит целиком, а длинное задание не уходит владельцу простынёй (14.11.2026).
+// Третий исход — явное молчание: ход Reminder с заданием кончается пометкой
+// `<!-- kira:none -->` и однострочным итогом; итог идёт в журнал и в факт строки
+// (quietNote, phase quiet), в чат не уходит ничего и провалом это не считается.
+// Повторов нет по решению владельца 12.09: одна попытка хода, одна отправка. Факт
+// (delivered/error) дописывается в ту же строку; если процесс упал, не сказав факта, тик
+// запишет delivered=false с причиной по коду выхода.
+//
+// Вызов `fire.ts <id> abandoned` хода не ведёт: тик закрыл срабатывание, оставшееся без исхода
+// (агент упал между взятием строки и фактом), и ребёнок шлёт владельцу Alert с причиной. Строка
+// перечитывается перед каждой попыткой транспорта, повтором после паузы тоже: опоздавший факт
+// доставки Alert снимает. Факт «Alert
+// отправлен» пишет дроссель Alert (alertOnce): тик зовёт ребёнка, пока факта нет. Текст
+// напоминания заново не отправляется: успел ли его отправить умерший ребёнок, таблица не знает
+// (specs/ReminderLifecycle.tla, OneAttemptPerCapture, NoFalseAlert, AbandonedAlerted).
+//
+// Живёт в scripts/, а не в agent/: выталкивание наружу идёт через Telegram и клиента eve
+// (scripts/authored-tree-guard.test.ts: agent/ не импортирует scripts/).
+// Коды выхода: 0 — срабатывание отработало, Alert ушёл или уже не нужен; 1 — Alert не ушёл;
+// 2 — вызов без id, с чужим режимом или неизвестный id.
+import { isEntrypoint } from "../lib/version-layout.ts";
+import { notificationChat } from "../../packages/notification-chat/index.ts";
+import {
+  RUN_STALE_MS,
+  chatKeyOf,
+  getChatStatus,
+  setChatStatusIf,
+  TURN_FIELDS_CLEARED,
+} from "#lib/run-status.ts";
+import {
+  chatTakeOverPatch,
+  markTelegramTurnAlive,
+  takeOverTelegramChat,
+} from "#lib/telegram-turn-start.ts";
+import {
+  abandonedAlertKey,
+  list,
+  owesAlert,
+  reminderContent,
+  recordDelivery,
+  recordTurnSession,
+  type Reminder,
+  type ReminderChat,
+} from "#lib/reminder-store.ts";
+import { dataDir } from "#lib/data-dir.ts";
+import { alertOnce } from "../lib/notice-policy.ts";
+import { alertDue } from "../../packages/alert-state/index.ts";
+import { resolveTimeZone } from "../../packages/timezone/index.ts";
+import { formatZoned } from "#lib/zoned-time.ts";
+import { noticeTranslator } from "../lib/notice-policy.ts";
+import {
+  isQuietReply,
+  parseNoneReply,
+  reminderClientOptions,
+  reminderPrompt,
+  runReminderTurn,
+  type TurnWatch,
+} from "../lib/reminder-turn.ts";
+import { sendTelegramHtml } from "../lib/telegram-send.ts";
+
+const USAGE = "usage: fire.ts <reminder id> [abandoned]";
+/** Сколько текста строки называет Alert: по нему владелец узнаёт напоминание. */
+const ALERT_EXCERPT = 200;
+
+export type ReminderFireDependencies = {
+  readonly env?: NodeJS.ProcessEnv;
+  readonly list?: typeof list;
+  readonly recordDelivery?: typeof recordDelivery;
+  readonly send?: typeof sendTelegramHtml;
+  readonly runTurn?: typeof runReminderTurn;
+  readonly recordSession?: typeof recordTurnSession;
+  readonly chat?: (env: NodeJS.ProcessEnv) => string | null;
+  readonly translator?: typeof noticeTranslator;
+  readonly log?: (...args: unknown[]) => void;
+};
+
+type Wiring = Required<ReminderFireDependencies>;
+
+const DEFAULTS: Wiring = {
+  env: process.env,
+  list,
+  recordDelivery,
+  send: sendTelegramHtml,
+  runTurn: runReminderTurn,
+  recordSession: recordTurnSession,
+  chat: notificationChat,
+  translator: noticeTranslator,
+  log: (...args: unknown[]) => console.log(...args),
+};
+
+/** Куда и чем отправлять: разобранный адресат срабатывания. */
+type Target = {
+  readonly token: string;
+  readonly chat: string;
+  readonly threadId: string | null;
+};
+
+/** Либо адресат, либо причина, по которой отправить некуда. */
+type Route = { readonly target: Target } | { readonly reason: string };
+
+/** Факт отмены в строке: владелец сам погасил ход, текста ему не ждать. */
+const CANCELLED_BY_OWNER = "cancelled by owner";
+
+/** Что отправлять и чем кончился ход: причина есть, только если текст хода не дошёл до кода. */
+type Outcome = {
+  readonly text: string;
+  readonly error: string | null;
+  /** Ход погашен снаружи (/stop): отправлять нечего и не нужно. */
+  readonly cancelled?: boolean;
+  readonly ownerStopped?: boolean;
+  /**
+   * Ход явно решил промолчать (`<!-- kira:none -->`): итог для журнала и факта строки,
+   * владельцу не отправляется ничего. Назван — значит молчание, пустая строка тоже.
+   */
+  readonly quietNote?: string;
+};
+
+/** Итог отправки: причина есть, только если Telegram отказал. */
+type Sent = { readonly delivered: boolean; readonly error: string | null };
+
+/**
+ * Запись в состояние чата — вспомогательный след хода: её сбой (лок, диск) не должен ронять
+ * срабатывание напоминания, но обязан остаться в журнале.
+ */
+function writeQuietly(
+  log: (...args: unknown[]) => void,
+  label: string,
+  write: () => void,
+): void {
+  try {
+    write();
+  } catch (error) {
+    log(`remind: run-status ${label} failed:`, error);
+  }
+}
+
+/**
+ * Взять чат под ход напоминания — тем же путём, что и канал
+ * (agent/lib/telegram-turn-start.ts). Живой чужой ход не трогаем вовсе: напоминание тогда
+ * идёт без присмотра, зато /stop владельца продолжает бить по его же сессии. Не взяли — false.
+ * Запись напоминания — это запись с ЕГО sessionId, другого признака у неё нет: клейм чата
+ * под чужим ходом остался бы в run-status неотличим от чужого.
+ */
+async function claimChat(
+  chatKey: string,
+  row: Reminder,
+  sessionId: string,
+  deps: Wiring,
+): Promise<boolean> {
+  try {
+    return await takeOverTelegramChat({
+      chatKey,
+      patch: chatTakeOverPatch({ sessionId }),
+      staleMs: RUN_STALE_MS,
+      getStatusImpl: getChatStatus,
+      setStatusIfImpl: setChatStatusIf,
+      onWorkingStatusError: (error) =>
+        deps.log("remind: run-status claim failed:", error),
+    });
+  } catch (error) {
+    deps.log("remind: run-status claim failed:", error);
+    return false;
+  }
+}
+
+/** Пульс живого хода: без него долгий ход выглядит протухшим и стоп его не находит. */
+function pulseChat(chatKey: string, sessionId: string): void {
+  markTelegramTurnAlive({
+    chatKey,
+    sessionId,
+    getStatusImpl: getChatStatus,
+    setStatusIfImpl: setChatStatusIf,
+  });
+}
+
+/** Снятие записи — CAS по своей сессии, и только так: чужой ход в том же чате не тронем. */
+function releaseChat(chatKey: string, sessionId: string): void {
+  setChatStatusIf(
+    chatKey,
+    { sessionId },
+    { status: "idle", ...TURN_FIELDS_CLEARED },
+  );
+}
+
+/**
+ * Сессия хода — в строку напоминания, и до клейма чата: тик снимет запись умершего ребёнка
+ * только по ней. Ребёнок, умерший между этими двумя записями, оставляет нечего снимать.
+ */
+async function stampSession(
+  row: Reminder,
+  sessionId: string,
+  deps: Wiring,
+): Promise<void> {
+  try {
+    await deps.recordSession(
+      row.id,
+      { firedAt: row.firedAt, sessionId },
+      { log: deps.log },
+    );
+  } catch (error) {
+    deps.log(
+      `reminders: ${row.id} turn session not recorded: ${message(error)}`,
+    );
+  }
+}
+
+/** Присмотр чата за ходом срабатывания: чат и тема — из строки. */
+function chatWatch(
+  row: Reminder,
+  target: Target,
+  deps: Wiring,
+  onRelease: (ownerStopped: boolean) => void,
+): TurnWatch {
+  const chatKey = chatKeyOf(target.chat, target.threadId);
+  return {
+    claim: async (sessionId) => {
+      await stampSession(row, sessionId, deps);
+      return claimChat(chatKey, row, sessionId, deps);
+    },
+    pulse: (sessionId) =>
+      writeQuietly(deps.log, "pulse", () => pulseChat(chatKey, sessionId)),
+    release: (sessionId) =>
+      writeQuietly(deps.log, "release", () => {
+        const current = getChatStatus(chatKey);
+        onRelease(
+          current?.sessionId === sessionId && current.wasCancelled === true,
+        );
+        releaseChat(chatKey, sessionId);
+      }),
+  };
+}
+
+function message(value: unknown): string {
+  return value instanceof Error ? value.message : String(value);
+}
+
+function botToken(env: NodeJS.ProcessEnv): string {
+  return String(env.TELEGRAM_BOT_TOKEN ?? "").trim();
+}
+
+/** Чат строки; у строк старой схемы и запросов не из Telegram — чат владельца из настроек. */
+function chatOf(row: Reminder, deps: Wiring): ReminderChat | null {
+  const owner = deps.chat(deps.env);
+  return row.chat ?? (owner === null ? null : { id: owner, threadId: null });
+}
+
+function route(row: Reminder, deps: Wiring): Route {
+  const token = botToken(deps.env);
+  const chat = chatOf(row, deps);
+  if (token === "")
+    return { reason: "TELEGRAM_BOT_TOKEN is missing - run: kira config" };
+  if (chat === null)
+    return {
+      reason:
+        "no owner chat: set TELEGRAM_DIGEST_CHAT_ID or TELEGRAM_ALLOWED_USER_IDS",
+    };
+  return { target: { token, chat: chat.id, threadId: chat.threadId } };
+}
+
+/** Начало текста строки одной строкой: задание-промпт владельцу целиком не уходит. */
+function excerpt(text: string): string {
+  const flat = text.replace(/\s+/gu, " ").trim();
+  return flat.length > ALERT_EXCERPT
+    ? `${flat.slice(0, ALERT_EXCERPT)}…`
+    : flat;
+}
+
+const isSignal = (row: { readonly id: string }) => row.id.startsWith("signal-");
+
+/**
+ * Что владелец видит от строки, когда ход её не выполнил. Строка Signal — данные плагина, она
+ * идёт целиком. Текст Reminder — задание модели: от него идёт начало.
+ */
+const subject = (row: Reminder) =>
+  isSignal(row) ? row.text : excerpt(row.text);
+
+/** Ход не дал ответа: владелец видит, о чём было напоминание и что оно не выполнено. */
+function failedText(
+  row: Reminder,
+  tr: (en: string, ru: string) => string,
+): string {
+  if (isSignal(row)) return row.text;
+  const note = tr(
+    "Not done: the turn gave no answer.",
+    "Не выполнено: ход не дал ответа.",
+  );
+  return `${subject(row)}\n\n${note}`;
+}
+
+/** Сколько итога молчания хранят журнал и строка: одна строка, а не простыня хода. */
+const QUIET_NOTE_MAX = 500;
+
+/** Итог молчания одной строкой с пределом — той же меркой, что отрывок для Alert. */
+function quietNoteText(note: string): string {
+  const flat = note.replace(/\s+/gu, " ").trim();
+  return flat.length > QUIET_NOTE_MAX
+    ? `${flat.slice(0, QUIET_NOTE_MAX)}…`
+    : flat;
+}
+
+/**
+ * Пустой ответ хода — такой же провал, как упавший ход: владелец получает текст строки. Голое
+ * QUIET (модель спутала ход напоминания или Signal с Watch) — тоже: слово QUIET владельцу не
+ * уходит. Явное молчание — только пометка `kira:none` и только где оно разрешено (ход
+ * Reminder с заданием): в Signal та же пометка — провал, строка уходит владельцу как есть.
+ */
+function textOrFallback(
+  reply: string | undefined,
+  fallback: string,
+  allowQuiet: boolean,
+): Outcome {
+  const text = (reply ?? "").trim();
+  if (text === "")
+    return { text: fallback, error: "agent turn returned no text" };
+  const none = parseNoneReply(text);
+  if (none !== null) {
+    if (!allowQuiet)
+      return { text: fallback, error: "agent turn returned kira:none" };
+    return { text: "", error: null, quietNote: quietNoteText(none.note) };
+  }
+  if (isQuietReply(text))
+    return { text: fallback, error: "agent turn returned QUIET" };
+  return { text, error: null };
+}
+
+/**
+ * Ход встал на лимит токенов сессии eve: задача не выполнена, и владелец узнаёт об этом
+ * прямо, а не получает промежуточный текст хода под видом результата.
+ */
+function sessionLimitText(
+  text: string,
+  tr: (en: string, ru: string) => string,
+): string {
+  const note = tr(
+    "Not done: the turn hit the eve session token limit.",
+    "Не выполнено: ход упёрся в лимит токенов сессии eve.",
+  );
+  return `${text}\n\n${note}`;
+}
+
+/** status "waiting" — нормальный конец хода у eve (T40), провалом остаётся только "failed". */
+function replyOf(
+  turn: {
+    readonly status: string;
+    readonly message?: string;
+    readonly cancelled?: boolean;
+    readonly sessionLimit?: boolean;
+  },
+  fallback: string,
+  limitText: string,
+  allowQuiet: boolean,
+): Outcome {
+  if (turn.cancelled === true)
+    return { text: fallback, error: CANCELLED_BY_OWNER, cancelled: true };
+  if (turn.sessionLimit === true)
+    return {
+      text: limitText,
+      error: `agent turn failed: ${turn.message ?? "session limit"}`,
+    };
+  if (turn.status === "failed")
+    return {
+      text: fallback,
+      error: `agent turn failed: ${turn.message ?? "unknown"}`,
+    };
+  return textOrFallback(turn.message, fallback, allowQuiet);
+}
+
+/** Клиент хода строки: Signal называет себя своим видом, остальное — Reminder. */
+const clientFor = (row: Reminder, env: NodeJS.ProcessEnv) =>
+  reminderClientOptions(env, isSignal(row) ? "signal" : "reminder");
+
+/** Один ход агента по тексту напоминания. Любой его провал отдаётся текстом строки. */
+async function agentOutcome(
+  row: Reminder,
+  target: Target,
+  deps: Wiring,
+): Promise<Outcome> {
+  const tz = resolveTimeZone(deps.env.ASSISTANT_TIMEZONE);
+  const tr = await deps.translator(deps.env);
+  // Молчать вправе ход Reminder с заданием; Signal — данные плагина, у него всегда ответ.
+  const allowQuiet = !isSignal(row);
+  const prompt = reminderPrompt(
+    {
+      id: row.id,
+      text: row.text,
+      scheduledAt: formatZoned(row.firedAt ?? row.nextRunAtMs, tz),
+      allowQuiet,
+    },
+    tr,
+  );
+  let ownerStopped: boolean | undefined;
+  try {
+    const turn = await deps.runTurn(prompt, clientFor(row, deps.env), {
+      log: deps.log,
+      // Пока ход идёт, чат и тема строки видят его сессию: по ней /stop гасит её.
+      watch: chatWatch(row, target, deps, (stopped) => {
+        ownerStopped = stopped;
+      }),
+    });
+    const notice = stepLimitNotice(turn.failureInfo, tr);
+    return {
+      ...replyOf(
+        turn,
+        notice ? `${subject(row)}\n${notice}` : failedText(row, tr),
+        sessionLimitText(subject(row), tr),
+        allowQuiet,
+      ),
+      ownerStopped,
+    };
+  } catch (error) {
+    return {
+      text: failedText(row, tr),
+      error: `agent turn failed: ${message(error)}`,
+    };
+  }
+}
+
+function deliveryLine(id: string, sent: Sent): string {
+  return sent.error === null
+    ? `reminders: ${id} delivered`
+    : `reminders: ${id} not delivered: ${sent.error}`;
+}
+
+async function deliver(
+  row: Reminder,
+  target: Target,
+  text: string,
+  deps: Wiring,
+): Promise<Sent> {
+  const result = await deps.send(target.token, target.chat, text, {
+    retryTransient: true,
+    rich: true,
+    threadId: target.threadId ?? undefined,
+    trace: { source: "reminder" },
+  });
+  const sent = { delivered: result.ok, error: result.ok ? null : result.error };
+  deps.log(deliveryLine(row.id, sent));
+  return sent;
+}
+
+/**
+ * Запись факта — отдельная забота: её падение (лок, диск) не валит срабатывание и не меняет
+ * итог отправки, но остаётся видимым в журнале.
+ */
+async function recordFact(
+  row: Reminder,
+  sent: Sent,
+  error: string | null,
+  deps: Wiring,
+  quietNote?: string,
+): Promise<void> {
+  try {
+    await deps.recordDelivery(
+      row.id,
+      {
+        firedAt: row.firedAt,
+        delivered: sent.delivered,
+        error,
+        ...(quietNote === undefined ? {} : { quietNote }),
+      },
+      { log: deps.log },
+    );
+  } catch (failure) {
+    deps.log(
+      `reminders: ${row.id} delivery fact not recorded: ${message(failure)}`,
+    );
+  }
+}
+
+/** Провал хода виден в журнале, а не только в строке: docs/reminders.md обещает его там. */
+function noteTurnFailure(row: Reminder, outcome: Outcome, deps: Wiring): void {
+  if (outcome.error !== null) deps.log(`reminders: ${row.id} ${outcome.error}`);
+}
+
+/** Сломаться могли оба шва: в строку идут обе причины, ни одна не теряется. */
+function reason(outcome: Outcome, sent: Sent): string | null {
+  const parts = [outcome.error, sent.error].filter(
+    (part): part is string => part !== null,
+  );
+  return parts.length === 0 ? null : parts.join("; ");
+}
+
+/** Ход, отправка, факт. Без адресата ход не запускается: жечь токены некуда. */
+async function fireRow(row: Reminder, deps: Wiring): Promise<void> {
+  const routed = route(row, deps);
+  if (!("target" in routed)) {
+    deps.log(`reminders: ${row.id} not delivered: ${routed.reason}`);
+    await recordFact(
+      row,
+      { delivered: false, error: null },
+      routed.reason,
+      deps,
+    );
+    return;
+  }
+  let outcome: Outcome =
+    reminderContent(row) === "text"
+      ? { text: row.text, error: null }
+      : await agentOutcome(row, routed.target, deps);
+  if (outcome.cancelled === true && outcome.ownerStopped === false) {
+    // /stop leaves wasCancelled in the watched Chat record before turn.cancelled.
+    // A session reset cancels the turn without that explicit owner-stop fact.
+    const tr = await deps.translator(deps.env);
+    outcome = {
+      text: `${subject(row)}\n\n${tr("Execution was interrupted by a conversation reset.", "Выполнение прервал сброс разговора.")}`,
+      error: "conversation reset interrupted the turn",
+    };
+  }
+
+  noteTurnFailure(row, outcome, deps);
+  if (outcome.quietNote !== undefined) {
+    // Ход отработал и решил молчать: итог — в журнал и в факт строки, в чат ничего,
+    // даже тихого. Провалом это не считается: ни error, ни Alert.
+    deps.log(
+      `reminders: ${row.id} kept quiet${outcome.quietNote === "" ? "" : `: ${outcome.quietNote}`}`,
+    );
+    await recordFact(
+      row,
+      { delivered: false, error: null },
+      null,
+      deps,
+      outcome.quietNote,
+    );
+    return;
+  }
+  if (outcome.cancelled === true) {
+    // Владелец погасил ход сам: дословный текст напоминания ему не отправляем, в строке —
+    // факт отмены (повторного срабатывания у сработавшей строки нет).
+    await recordFact(
+      row,
+      { delivered: false, error: null },
+      outcome.error,
+      deps,
+    );
+    return;
+  }
+  const sent = await deliver(row, routed.target, outcome.text, deps);
+  await recordFact(row, sent, reason(outcome, sent), deps);
+}
+
+/**
+ * Alert о брошенном срабатывании: напоминание названо отрывком и сроком, причина и действие —
+ * словами. В таблицу ребёнок не пишет: причину в строку уже записал тик. Строка читается после
+ * всех приготовлений, прямо перед отправкой.
+ */
+async function alertAbandoned(id: string, deps: Wiring): Promise<number> {
+  const tr = await deps.translator(deps.env);
+  const row = await loadRow(id, deps);
+  if (typeof row === "number") return row;
+  if (!owesAlert(row)) {
+    deps.log(`reminders: ${row.id} has an outcome now, no alert`);
+    return 0;
+  }
+  const routed = route(row, deps);
+  if (!("target" in routed)) {
+    deps.log(
+      `reminders: ${row.id} abandoned, alert not sent: ${routed.reason}`,
+    );
+    return 1;
+  }
+  const due = formatZoned(
+    row.firedAt ?? row.nextRunAtMs,
+    resolveTimeZone(deps.env.ASSISTANT_TIMEZONE),
+  );
+  const { target } = routed;
+  const { key, essence } = abandonedAlertKey(row, false);
+  // Перед каждой попыткой: факт, который лёг, пока транспорт ждал повтора, или Alert, который
+  // записал другой ребёнок, снимают эту отправку (NoFalseAlert).
+  let withdrawn = false;
+  const stillOwed = async (): Promise<boolean> => {
+    const now = await loadRow(id, deps);
+    if (typeof now === "number") return false;
+    withdrawn =
+      now.firedAt !== row.firedAt ||
+      !owesAlert(now) ||
+      !alertDue(dataDir(), key, essence);
+    return !withdrawn;
+  };
+  let refusal = "";
+  const outcome = await alertOnce(dataDir(), key, essence, async () => {
+    const result = await deps.send(
+      target.token,
+      target.chat,
+      tr(
+        `The reminder "${excerpt(row.text)}" due ${due} may not have reached you: its firing was cut short, most likely by an Kira restart. If it is not above in this chat, it did not arrive.`,
+        `Напоминание «${excerpt(row.text)}» на ${due} могло не дойти: срабатывание оборвалось, вероятно, при перезапуске Киры. Если его нет выше в этом чате, оно не пришло.`,
+      ),
+      {
+        retryTransient: true,
+        threadId: target.threadId ?? undefined,
+        trace: { source: "reminder" },
+        beforeAttempt: stillOwed,
+      },
+    );
+    refusal = result.error;
+    return result.ok;
+  });
+  if (withdrawn) {
+    deps.log(`reminders: ${row.id} has an outcome now, no alert`);
+    return 0;
+  }
+  deps.log(
+    outcome === "failed"
+      ? `reminders: ${row.id} abandoned, alert not sent: ${refusal}`
+      : `reminders: ${row.id} abandoned, alert ${outcome}`,
+  );
+  return outcome === "failed" ? 1 : 0;
+}
+
+/** Строка срабатывания или код выхода: чужой id и нечитаемая таблица заканчивают ребёнка. */
+async function loadRow(id: string, deps: Wiring): Promise<Reminder | number> {
+  let rows: readonly Reminder[];
+  try {
+    rows = await deps.list();
+  } catch (error) {
+    console.error(`reminders: ${id}: ${message(error)}`);
+    return 1;
+  }
+  const row = rows.find((candidate) => candidate.id === id);
+  if (row !== undefined) return row;
+  console.error(`reminders: ${id}: unknown id`);
+  return 2;
+}
+
+/**
+ * Одно срабатывание. Возвращает код выхода вместо process.exit: так его проверяет тест, а
+ * точку входа закрывает нижний `isEntrypoint`.
+ */
+export async function runReminderFire(
+  id: string,
+  dependencies?: ReminderFireDependencies,
+  mode?: string,
+): Promise<number> {
+  if (id.trim() === "" || (mode !== undefined && mode !== "abandoned")) {
+    console.error(USAGE);
+    return 2;
+  }
+  const deps: Wiring = { ...DEFAULTS, ...dependencies };
+  if (mode === "abandoned") return alertAbandoned(id, deps);
+  const row = await loadRow(id, deps);
+  if (typeof row === "number") return row;
+  await fireRow(row, deps);
+  return 0;
+}
+
+if (isEntrypoint(import.meta.url))
+  process.exit(
+    await runReminderFire(process.argv[2] ?? "", undefined, process.argv[3]),
+  );

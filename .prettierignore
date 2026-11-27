@@ -1,0 +1,17 @@
+.output/
+.eve-out/
+eve/
+node_modules/
+assets/
+vault-template/
+.eve/
+services/telegram-userbot/
+data/
+CHANGELOG.md
+wt/
+scripts/fixtures/claude-cache/
+docs/**/*.html
+docs/analytics.css
+docs/analytics.js
+scripts/memory/instructions/night/
+skills/install-kira/

@@ -1,0 +1,7 @@
+{
+  "name": "@kira/vault-dir",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts"
+}

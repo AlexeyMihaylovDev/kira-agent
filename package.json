@@ -1,0 +1,71 @@
+{
+  "name": "kira",
+  "version": "0.5.15",
+  "type": "module",
+  "bin": {
+    "kira": "bin/kira.mjs"
+  },
+  "imports": {
+    "#*": "./agent/*"
+  },
+  "scripts": {
+    "preinstall": "node scripts/floor-guard.ts",
+    "setup": "node scripts/setup.mjs",
+    "build": "node --env-file-if-exists=.env scripts/build.ts",
+    "build:core": "eve build",
+    "dev": "eve dev",
+    "start": "eve start",
+    "init-vault": "node scripts/init-vault.mjs",
+    "smoke": "node --test --test-concurrency=2 \"scripts/smoke/*.smoke.ts\"",
+    "smoke:full": "SMOKE_RUNS=500 node --test --test-concurrency=2 \"scripts/smoke/*.smoke.ts\"",
+    "live-turn": "node scripts/live-turn.ts",
+    "poll": "node --env-file=.env scripts/telegram-poll.mjs",
+    "memory": "node --env-file=.env scripts/memory/night.ts",
+    "brain": "node --env-file=.env scripts/memory/brain.ts",
+    "typecheck": "tsgo",
+    "lint": "eslint --flag unstable_native_nodejs_ts_config .",
+    "lint:fix": "eslint --flag unstable_native_nodejs_ts_config . --fix",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "test": "node --test --test-concurrency=4 \"agent/**/*.test.ts\" \"scripts/**/*.test.ts\" \"services/**/*.test.ts\"",
+    "test:coverage": "node --test --test-concurrency=4 --experimental-test-coverage --test-coverage-include=\"agent/**/*.ts\" --test-coverage-include=\"scripts/**/*.ts\" --test-coverage-exclude=\"**/*.test.ts\" --test-coverage-exclude=\"scripts/fixtures/**/*.ts\" --test-coverage-lines=75 --test-coverage-branches=77 --test-coverage-functions=71 \"agent/**/*.test.ts\" \"scripts/**/*.test.ts\"",
+    "test:security": "node --test agent/lib/eve-auth.test.ts scripts/lib/assistant-auth.test.ts scripts/lib/listener-security.test.ts scripts/lib/security-migration.test.ts",
+    "test:update-ui": "node --test scripts/lib/update-ui.test.ts scripts/lib/update-check.test.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "4.0.15",
+    "@ai-sdk/openai-compatible": "^3.0.11",
+    "@kira/context-window": "file:packages/context-window",
+    "@kira/data-dir": "file:packages/data-dir",
+    "@kira/opencode-protocol": "file:packages/opencode-protocol",
+    "@kira/timezone": "file:packages/timezone",
+    "@kira/vault-dir": "file:packages/vault-dir",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "ai": "^7.0.99",
+    "croner": "10.0.1",
+    "eve": "https://github.com/smixs/iva-agent/releases/download/eve-0.51.1-iva.13/eve-0.51.1-iva.13.tgz",
+    "just-bash": "^3.6.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "24.x",
+    "@typescript/native-preview": "7.0.0-dev.20260523.1",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "fast-check": "4.9.0",
+    "globals": "^17.9.0",
+    "prettier": "^3.9.6",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.66.0"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "overrides": {
+    "eve": {
+      "undici": "^8.12.4"
+    },
+    "minimatch": "^11.0.8"
+  }
+}

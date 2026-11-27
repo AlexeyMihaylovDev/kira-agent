@@ -1,0 +1,27 @@
+# systemd USER unit — Telegram userbot MCP-прокси (единственный владелец Telethon-сессии).
+#
+# Держит личный аккаунт владельца (userbot) и отдаёт его тулы по MCP streamable-HTTP
+# на 127.0.0.1 для kira. Opt-in: юнит ПИШЕТСЯ всегда, но включается только командой
+# `kira userbot setup` (она же собирает venv и генерирует токен). Без TELEGRAM_API_ID/HASH
+# в .env serve.py завершится с понятной ошибкой — поэтому не в авто-enable списке.
+#
+# Плейсхолдеры __PROJECT_DIR__, __PYTHON_BIN__ и __DATA_DIR_ENV__ подставляет writeUnits()
+# (scripts/cli/systemd.ts; bin/kira.mjs остаётся внешним entry shim).
+[Unit]
+Description=Kira Telegram userbot MCP proxy (Telethon session owner)
+After=network-online.target kira.service
+Wants=kira.service
+
+[Service]
+WorkingDirectory=__PROJECT_DIR__/services/telegram-userbot
+EnvironmentFile=__PROJECT_DIR__/.env
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# The SQLite session holds the MTProto auth key — keep everything the proxy writes private.
+UMask=0077
+# Apply this after EnvironmentFile, so its raw relative value cannot win.
+ExecStart=/usr/bin/env __DATA_DIR_ENV__ __PYTHON_BIN__ serve.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

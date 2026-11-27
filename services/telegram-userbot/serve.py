@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""
+Persistent HTTP proxy that owns the Telethon userbot sessions and exposes the
+upstream chigwell/telegram-mcp tools over MCP streamable-HTTP for the kira agent.
+
+Why this exists (hard-won lesson, do not "simplify" away):
+- Exactly ONE process may own a given Telethon session. A second opener desyncs
+  the MTProto session and crashes Telethon with TypeNotFoundError. So this proxy
+  is the sole session owner; kira reaches it on demand over HTTP.
+
+Design:
+- Session-less boot. If no saved session exists yet, we seed an EMPTY StringSession
+  so upstream's `_discover_accounts()` builds an unauthorized-but-connectable client
+  instead of `sys.exit(1)`. The QR-login tools (Phase 1, onboarding.py) authorize
+  that SAME live client in place, then persist the real session — no restart, no
+  hot-swap of a different client.
+- Bearer auth + bind 127.0.0.1 (single box; defense-in-depth on top of localhost).
+- receive_updates defaults to True upstream, so Telethon's own loop auto-reconnects;
+  we add a cheap EnsureConnected middleware as belt-and-suspenders.
+
+Env:
+  TELEGRAM_MCP_HOST   bind address        (default 127.0.0.1)
+  TELEGRAM_MCP_PORT   bind port           (default 8724)
+  TELEGRAM_MCP_TOKEN  bearer secret; every request must send `Authorization: Bearer <token>`
+  TELEGRAM_API_ID / TELEGRAM_API_HASH     from my.telegram.org (required)
+  TELEGRAM_SESSION_FILE  path to the SQLite session file. Default: <kira_root>/data/
+                         telegram-userbot.session, beside the proxy token. The production
+                         unit passes ASSISTANT_DATA_DIR as one canonical absolute path.
+"""
+import os
+import re
+import stat
+import sys
+import tempfile
+from pathlib import Path
+
+SESSION_NAME = "telegram-userbot.session"
+
+
+def _fail(msg: str) -> None:
+    print(f"telegram-userbot: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def _root_dir() -> Path:
+    # services/telegram-userbot/serve.py → parents[2] = the kira root. Under the
+    # versioned layout that is the version directory, where `data` is a link back to
+    # the installation — so the path follows the update instead of being left by it.
+    return Path(__file__).resolve().parents[2]
+
+
+def _data_dir() -> Path:
+    """Trust the canonical absolute path supplied by the production unit.
+
+    Missing configuration preserves direct legacy invocations. A relative value is a
+    broken process boundary: fail instead of silently selecting another directory.
+    """
+    data_dir = (os.getenv("ASSISTANT_DATA_DIR") or "").strip()
+    if data_dir:
+        if not os.path.isabs(data_dir):
+            _fail("ASSISTANT_DATA_DIR must be a canonical absolute path")
+        return Path(data_dir)
+    return _root_dir() / "data"
+
+
+def _session_file() -> Path:
+    explicit = os.getenv("TELEGRAM_SESSION_FILE")
+    if explicit:
+        return Path(explicit)
+    return _data_dir() / SESSION_NAME
+
+
+def _token_file() -> Path:
+    # The token and Telethon session are one credential pair. The systemd boundary passes
+    # their canonical absolute directory, and both Python and TypeScript consume it.
+    return _data_dir() / "telegram-userbot.token"
+
+
+def _resolve_token() -> str:
+    env = os.getenv("TELEGRAM_MCP_TOKEN")
+    if env:
+        return env.strip()
+    f = _token_file()
+    return f.read_text().strip() if f.exists() else ""
+
+
+def _seed_session_env() -> Path:
+    """Point upstream at our SQLite session file (created empty if absent = onboarding).
+
+    Must run BEFORE importing telegram_mcp.runtime, whose module-level
+    `_discover_accounts()` reads the session env and `sys.exit(1)`s if unset.
+
+    We use a FILE session (not a string): an unauthorized session can't be
+    serialized to a non-empty StringSession, but a missing SQLite file is a valid
+    empty unauthorized session, and Telethon persists the auth to it automatically
+    on QR login — no manual save. Single owner ⇒ no "database is locked".
+    """
+    path = _session_file()
+    path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+    sessions = {"default": path}
+    for extra in sorted(_data_dir().glob("telegram-userbot-*.session")):
+        label = extra.name[len("telegram-userbot-"):-len(".session")]
+        if not extra.is_file() or not re.fullmatch(r"[a-z0-9_]+", label) or label == "default":
+            print(f"telegram-userbot: пропуск файла сессии {extra.name!r}", file=sys.stderr)
+            continue
+        sessions[label] = extra
+    prefixes = ("TELEGRAM_SESSION_NAME_", "TELEGRAM_SESSION_STRING_")
+    session_files = {session.resolve() for session in sessions.values()}
+    external = set()
+    for key in list(os.environ):
+        for prefix in prefixes:
+            if key.startswith(prefix):
+                label = key[len(prefix):].lower()
+                value = os.environ[key]
+                duplicate = prefix == prefixes[0] and value and Path(
+                    value if value.endswith(".session") else value + ".session"
+                ).resolve() in session_files
+                if label in sessions or duplicate:
+                    os.environ[key] = ""  # Keep dotenv from restoring a stale value.
+                    if duplicate and label not in sessions:
+                        print(f"telegram-userbot: пропуск аккаунта {label}: дубль файла сессии", file=sys.stderr)
+                elif os.environ[key]:
+                    external.add(label)
+    if external:
+        print(f"telegram-userbot: аккаунты из окружения: {', '.join(sorted(external))}", file=sys.stderr)
+    os.environ["TELEGRAM_SESSION_STRING"] = ""
+    if len(sessions) == 1 and not external:
+        os.environ["TELEGRAM_SESSION_NAME"] = str(path).removesuffix(".session")
+    else:
+        os.environ["TELEGRAM_SESSION_NAME"] = ""
+        for label, session in sessions.items():
+            os.environ[f"TELEGRAM_SESSION_NAME_{label.upper()}"] = str(session).removesuffix(".session")
+    return path
+
+
+def _configure_media_roots(runtime) -> None:
+    """Confine file tools to an owned private directory, including client Roots."""
+    directory = _data_dir() / "userbot-files"
+    roots = []
+    try:
+        directory.mkdir(mode=0o700, exist_ok=True)
+        info = directory.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise OSError("expected an owned directory with private permissions")
+        roots.append(directory.resolve())
+    except OSError as exc:
+        print(f"telegram-userbot: файловые инструменты выключены: {exc}", file=sys.stderr)
+    runtime.SERVER_ALLOWED_ROOTS[:] = roots
+    os.environ["TELEGRAM_ALLOW_SERVER_ROOTS_FALLBACK"] = "1"
+    within = runtime._path_is_within_root
+    def allowed(candidate, root):
+        candidate = candidate.resolve()
+        if any(part == ".env" or part.startswith(".env.") or
+               re.search(r"\.(session|token)(?:-|$)", part, re.IGNORECASE)
+               for part in candidate.parts):
+            return False
+        return within(candidate, root) and any(within(candidate, item) for item in roots)
+
+    runtime._path_is_within_root = allowed
+    if roots:
+        for client in runtime.clients.values():
+            async def download(message, file, _download=client.download_media):
+                # Telethon changes suffixes after upstream's path check. A fresh
+                # private directory has no pre-existing filename or symlink to hit.
+                target = Path(tempfile.mkdtemp(dir=roots[0])) / Path(file).name
+                return await _download(message, file=str(target))
+            client.download_media = download
+
+
+def main() -> None:
+    import asyncio
+
+    # The SQLite session file holds the MTProto auth key (= full account access). Force
+    # private perms on everything we create (0600 files / 0700 dirs) so a co-tenant on
+    # the host can't read it — systemd's default umask is 022 (world-readable 0644).
+    os.umask(0o077)
+
+    host = os.getenv("TELEGRAM_MCP_HOST", "127.0.0.1")
+    port = int(os.getenv("TELEGRAM_MCP_PORT", "8724"))
+    token = _resolve_token()
+    if not token:
+        _fail("no proxy token — run `kira userbot setup` (writes data/telegram-userbot.token)")
+    if not os.getenv("TELEGRAM_API_ID") or not os.getenv("TELEGRAM_API_HASH"):
+        _fail("TELEGRAM_API_ID and TELEGRAM_API_HASH are required (create an app at my.telegram.org)")
+
+    session_path = _seed_session_env()
+
+    # Import AFTER seeding the session env — runtime builds `mcp` + the
+    # Telethon client; importing the tools package fires every @mcp.tool decorator.
+    from telegram_mcp import runtime
+    from telegram_mcp.runtime import mcp, clients, get_client, _apply_exposed_tools_mode
+    _configure_media_roots(runtime)
+    import telegram_mcp.tools  # noqa: F401 — registers all tools with `mcp`
+
+    # Honor TELEGRAM_EXPOSED_TOOLS (e.g. "read-only"); upstream normally does this in
+    # its runner, which we bypass. Default "all".
+    removed = _apply_exposed_tools_mode(mcp)
+    if removed:
+        print(f"telegram-userbot: read-only mode, pruned {len(removed)} write tools", file=sys.stderr)
+
+    print(f"telegram-userbot: аккаунты: {', '.join(clients)}", file=sys.stderr)
+
+    # Register onboarding tools AFTER pruning so QR login always works — you must be
+    # able to connect the account even under read-only exposure.
+    from onboarding import Login, register_onboarding_tools
+
+    login = Login(clients["default"], session_path)
+    register_onboarding_tools(mcp, login)
+
+    # Enforce the anti-ban safety guide as server behavior (FloodWait compliance,
+    # pacing, circuit-breaker) by wrapping the client's outbound methods in place.
+    from guardrails import install_guardrails
+
+    for client in clients.values():
+        install_guardrails(client)
+
+    import uvicorn
+    from starlette.middleware.base import BaseHTTPMiddleware
+    from starlette.responses import JSONResponse
+
+    expected = f"Bearer {token}"
+
+    class BearerAuthMiddleware(BaseHTTPMiddleware):
+        async def dispatch(self, request, call_next):
+            if request.headers.get("authorization") != expected:
+                return JSONResponse({"error": "unauthorized"}, status_code=401)
+            return await call_next(request)
+
+    class EnsureConnectedMiddleware(BaseHTTPMiddleware):
+        async def dispatch(self, request, call_next):
+            for label, client in clients.items():
+                try:
+                    if not client.is_connected():
+                        await client.connect()
+                except Exception as exc:  # noqa: BLE001
+                    print(f"telegram-userbot: reconnect failed [{label}]: {exc}", file=sys.stderr)
+            return await call_next(request)
+
+    async def health(_request):
+        return JSONResponse(await login.health())
+
+    async def amain() -> None:
+        from tool_contracts import install_tool_contracts
+
+        repaired = await install_tool_contracts(mcp, vars(telegram_mcp.tools), get_client)
+        print(
+            f"telegram-userbot: nullable signatures repaired for {len(repaired['nullable'])} tools",
+            file=sys.stderr,
+        )
+        for label, client in clients.items():
+            await client.connect()  # .start() would prompt for interactive login
+            authorized = await client.is_user_authorized()
+            print(
+                f"telegram-userbot: session {label} {'authorized' if authorized else 'NOT authorized (onboarding mode)'}"
+                f" [{session_path if label == 'default' else label}]",
+                file=sys.stderr,
+            )
+
+        mcp.settings.host = host
+        mcp.settings.port = port
+        # Bound to localhost + bearer-protected; the DNS-rebinding validator only adds
+        # 421s for the loopback/host aliases kira uses, so disable it here.
+        from mcp.server.transport_security import TransportSecuritySettings
+
+        mcp.settings.transport_security = TransportSecuritySettings(
+            enable_dns_rebinding_protection=False
+        )
+
+        app = mcp.streamable_http_app()
+        app.add_route("/healthz", health, methods=["GET"])
+        # add_middleware stacks outermost-last: auth rejects before connectivity.
+        # FastMCP owns input validation and both JSON/SSE transport unchanged.
+        app.add_middleware(EnsureConnectedMiddleware)
+        app.add_middleware(BearerAuthMiddleware)
+
+        print(f"telegram-userbot: listening on http://{host}:{port}/mcp", file=sys.stderr)
+        config = uvicorn.Config(app, host=host, port=port, log_level="warning", lifespan="on")
+        await uvicorn.Server(config).serve()
+
+    import nest_asyncio
+
+    nest_asyncio.apply()
+    asyncio.run(amain())
+
+
+if __name__ == "__main__":
+    main()

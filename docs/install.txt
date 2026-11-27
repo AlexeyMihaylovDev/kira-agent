@@ -1,0 +1,34 @@
+# Install Kira for the person
+
+Kira is a self-hosted Telegram AI assistant with layered memory, running on the person's server or Mac.
+
+Talk to the person in their language. Follow the install-kira skill to check the machine, install or repair Kira,
+and verify that the bot answers them.
+
+If you can install skills, download every file below into your skills directory, preserving the paths inside
+skills/install-kira. Claude Code uses ~/.claude/skills/install-kira; Codex uses ~/.agents/skills/install-kira.
+Keep the full SKILL.md and references together, then read SKILL.md and follow it.
+
+Otherwise, fetch and read SKILL.md directly and follow its steps. Read each reference when its step calls for it.
+Resolve references/... against the file list below.
+
+Files from release v0.5.15:
+
+- skills/install-kira/SKILL.md
+  https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/v0.5.15/skills/install-kira/SKILL.md
+- skills/install-kira/references/preflight.md
+  https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/v0.5.15/skills/install-kira/references/preflight.md
+- skills/install-kira/references/target.md
+  https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/v0.5.15/skills/install-kira/references/target.md
+- skills/install-kira/references/access.md
+  https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/v0.5.15/skills/install-kira/references/access.md
+- skills/install-kira/references/server-security.md
+  https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/v0.5.15/skills/install-kira/references/server-security.md
+- skills/install-kira/references/kira-state.md
+  https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/v0.5.15/skills/install-kira/references/kira-state.md
+- skills/install-kira/references/keys.md
+  https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/v0.5.15/skills/install-kira/references/keys.md
+- skills/install-kira/references/finish.md
+  https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/v0.5.15/skills/install-kira/references/finish.md
+- skills/install-kira/references/secrets.md
+  https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/v0.5.15/skills/install-kira/references/secrets.md

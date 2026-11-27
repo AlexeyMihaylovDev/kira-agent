@@ -1,0 +1,494 @@
+exports[`Linux plugin unit bodies and failure hints retain the release baseline 1`] = `
+{
+  "proxy": "[Unit]\\nDescription=Kira MCP proxy for example/stdio\\nAfter=network-online.target\\n\\n[Service]\\nUMask=0077\\nWorkingDirectory=/fixture/kira/current\\nExecStart=/usr/bin/env \\"ASSISTANT_DATA_DIR=/fixture/kira/data\\" \\"/fixture/node-bin/node\\" \\"/fixture/kira/current/services/mcp-proxy/serve.ts\\" --plugin \\"example\\" --server \\"stdio\\" --port 12345 --token-file \\"/fixture/kira/data/proxy.token\\"\\nEnvironment=\\"PATH=%h/.local/bin:/fixture/node-bin:/usr/local/bin:/usr/bin:/bin\\"\\nRestart=on-failure\\nRestartSec=5\\n\\n[Install]\\nWantedBy=default.target\\n",
+  "service": "[Unit]\\nDescription=Kira plugin service example/web\\nAfter=network-online.target\\n\\n[Service]\\nUMask=0077\\nWorkingDirectory=/fixture/kira/data/custom/plugins/example/sh.kira/services/web\\nExecStart=/usr/bin/env \\"node\\" \\"serve.ts\\" \\"a b\\" \\"$$value\\" \\"50%%\\" \\"<&\\\\\\"\\\\\\\\ю>\\"\\nEnvironment=\\"KIRA_SERVICE_PORT=12346\\"\\nEnvironment=\\"KIRA_DATA_DIR=/fixture/kira/data\\"\\nEnvironment=\\"PLUGIN_ROOT=/fixture/kira/data/custom/plugins/example\\"\\nEnvironment=\\"PLUGIN_DATA=/fixture/kira/data/plugins/example\\"\\nEnvironment=\\"PATH=%h/.local/bin:/fixture/node-bin:/usr/local/bin:/usr/bin:/bin\\"\\nRestart=on-failure\\nRestartSec=5\\n\\n[Install]\\nWantedBy=default.target\\n",
+  "hints": [
+    "failed (exit 7). Check: journalctl --user -u kira.service -n 100 --no-pager",
+    "failed (exit 7). Check: journalctl --user -u kira-telegram-poll.service -n 100 --no-pager",
+    "failed (exit 7). Check: journalctl --user -u kira-brain.service -n 100 --no-pager",
+    "failed (exit 7). Check: journalctl --user -u kira-mcp-example-stdio.service -n 100 --no-pager",
+    "failed (exit 7). Check: journalctl --user -u kira-plugin-example-web.service -n 100 --no-pager"
+  ]
+}
+`;
+
+exports[`Linux units, control argv and journal hints retain the release baseline 1`] = `
+{
+  "units": {
+    "kira-brain.service": "[Unit]\\nDescription=Kira brain (nightly vault care: enforce, health, decay, MOC, git push)\\nAfter=network-online.target kira.service\\n\\n[Service]\\n# Everything these units create (vault, transcripts, data/) must not be world-readable.\\nUMask=0077\\nType=oneshot\\nWorkingDirectory=<fixture>/kira\\nEnvironmentFile=<fixture>/kira/.env\\nEnvironment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin\\n# Один флок на все memory-юниты: роллапы и brain пишут CORE.md/MOC.md — параллельный\\n# запуск (1 января стартуют все четыре) не должен переписывать их одновременно.\\n# Страховка от молчаливого зависания хода (#104): убитый по таймауту юнит становится\\n# failed и виден в \`kira doctor\`.\\n# Именно TimeoutStartSec, а не RuntimeMaxSec: у Type=oneshot последний игнорируется\\n# (systemd-analyze verify: «has no effect in combination with Type=oneshot»), а свой\\n# таймаут старта у oneshot по умолчанию вовсе отключён.\\nTimeoutStartSec=3600\\n# -w (сколько ждать лок) держим ВЫШЕ TimeoutStartSec: роллапы занимают тот же лок на\\n# час, и короткое ожидание превращало «brain подождал» в «brain не запускался этой\\n# ночью». Раньше кончится TimeoutStartSec — юнит станет failed и попадёт в \`kira doctor\`.\\nExecStart=/usr/bin/env \\"ASSISTANT_DATA_DIR=<fixture>/kira/data\\" /usr/bin/flock -w 3900 <fixture>/kira/.memory.lock <node-bin>/node --env-file=.env scripts/memory/brain.ts\\n",
+    "kira-brain.timer": "[Unit]\\nDescription=Kira brain (nightly) — ~05:00 local, after rollups\\n\\n[Timer]\\nOnCalendar=*-*-* 05:00:00 UTC\\nPersistent=true\\n\\n[Install]\\nWantedBy=timers.target\\n",
+    "kira-telegram-poll.service": "# systemd USER unit — Telegram polling-мост (бот отвечает без webhook/прокси).\\n#\\n# Сам забирает апдейты у Telegram (getUpdates) и POST-ит их в локальный eve.\\n# Плейсхолдеры <fixture>/kira/<node-bin>/node подставляет writeUnits() (scripts/cli/systemd.ts).\\n[Unit]\\nDescription=Kira Telegram polling bridge (getUpdates → local webhook)\\nAfter=network-online.target kira.service\\nWants=kira.service\\n\\n[Service]\\n# Everything these units create (vault, transcripts, data/) must not be world-readable.\\nUMask=0077\\nWorkingDirectory=<fixture>/kira\\nEnvironmentFile=<fixture>/kira/.env\\nEnvironment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin\\nExecStart=/usr/bin/env \\"ASSISTANT_DATA_DIR=<fixture>/kira/data\\" <node-bin>/node --env-file=.env scripts/telegram-poll.mjs\\n# Bootstrap units introduced by an update: the updater that fetched this file may still\\n# be running the previous CLI code and therefore cannot know about the new timer yet.\\nExecStartPost=-/usr/bin/systemctl --user enable --now kira-update-check.timer\\nRestart=always\\nRestartSec=3\\n\\n[Install]\\nWantedBy=default.target\\n",
+    "kira-telegram-userbot.service": "# systemd USER unit — Telegram userbot MCP-прокси (единственный владелец Telethon-сессии).\\n#\\n# Держит личный аккаунт владельца (userbot) и отдаёт его тулы по MCP streamable-HTTP\\n# на 127.0.0.1 для kira. Opt-in: юнит ПИШЕТСЯ всегда, но включается только командой\\n# \`kira userbot setup\` (она же собирает venv и генерирует токен). Без TELEGRAM_API_ID/HASH\\n# в .env serve.py завершится с понятной ошибкой — поэтому не в авто-enable списке.\\n#\\n# Плейсхолдеры <fixture>/kira, <fixture>/kira/services/telegram-userbot/.venv/bin/python и \\"ASSISTANT_DATA_DIR=<fixture>/kira/data\\" подставляет writeUnits()\\n# (scripts/cli/systemd.ts; bin/kira.mjs остаётся внешним entry shim).\\n[Unit]\\nDescription=Kira Telegram userbot MCP proxy (Telethon session owner)\\nAfter=network-online.target kira.service\\nWants=kira.service\\n\\n[Service]\\nWorkingDirectory=<fixture>/kira/services/telegram-userbot\\nEnvironmentFile=<fixture>/kira/.env\\nEnvironment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin\\n# The SQLite session holds the MTProto auth key — keep everything the proxy writes private.\\nUMask=0077\\n# Apply this after EnvironmentFile, so its raw relative value cannot win.\\nExecStart=/usr/bin/env \\"ASSISTANT_DATA_DIR=<fixture>/kira/data\\" <fixture>/kira/services/telegram-userbot/.venv/bin/python serve.py\\nRestart=always\\nRestartSec=5\\n\\n[Install]\\nWantedBy=default.target\\n",
+    "kira-update-check.service": "[Unit]\\nDescription=Kira daily update check\\nAfter=network-online.target\\nWants=network-online.target\\n\\n[Service]\\n# Everything these units create (vault, transcripts, data/) must not be world-readable.\\nUMask=0077\\nType=oneshot\\nWorkingDirectory=<fixture>/kira\\nEnvironmentFile=<fixture>/kira/.env\\nEnvironment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin\\nExecStart=/usr/bin/env \\"ASSISTANT_DATA_DIR=<fixture>/kira/data\\" <node-bin>/node --env-file=.env scripts/check-update.mjs\\n",
+    "kira-update-check.timer": "[Unit]\\nDescription=Kira daily update check — 10:00 local\\n\\n[Timer]\\nOnCalendar=*-*-* 10:00:00 UTC\\nPersistent=true\\n\\n[Install]\\nWantedBy=timers.target\\n",
+    "kira.service": "[Unit]\\nDescription=Kira\\nAfter=network-online.target\\n\\n[Service]\\nUMask=0077\\nOOMPolicy=continue\\nKillMode=control-group\\nWorkingDirectory=<fixture>/kira\\nEnvironmentFile=<fixture>/kira/.env\\nExecStartPre=-/usr/bin/env \\"ASSISTANT_DATA_DIR=<fixture>/kira/data\\" <node-bin>/node <fixture>/kira/scripts/recover-interrupted-turns.ts\\nExecStart=/usr/bin/env \\"ASSISTANT_DATA_DIR=<fixture>/kira/data\\" <node-bin>/node <fixture>/kira/node_modules/eve/bin/eve.js start --host 127.0.0.1\\nEnvironment=PORT=8723\\nEnvironment=TZ=UTC\\nEnvironment=PATH=%h/.local/bin:<node-bin>:/usr/local/bin:/usr/bin:/bin\\nEnvironment=AGENT_BROWSER_MAX_OUTPUT=24000\\nEnvironment=WORKFLOW_LOCAL_HEADERS_TIMEOUT_MS=3600000\\nEnvironment=WORKFLOW_LOCAL_BODY_TIMEOUT_MS=3600000\\nRestart=always\\n\\n[Install]\\nWantedBy=default.target\\n"
+  },
+  "install": {
+    "code": 0,
+    "out": "✓ systemd units written: 7\\n",
+    "err": "",
+    "calls": [
+      [
+        "systemctl",
+        "--user",
+        "daemon-reload"
+      ]
+    ]
+  },
+  "activate": {
+    "code": 0,
+    "out": "✓ systemd units enabled and active: 4\\n",
+    "err": "",
+    "calls": [
+      [
+        "systemctl",
+        "--user",
+        "enable",
+        "--now",
+        "kira.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-enabled",
+        "kira.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "enable",
+        "--now",
+        "kira-telegram-poll.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-enabled",
+        "kira-telegram-poll.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-telegram-poll.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "enable",
+        "--now",
+        "kira-brain.timer"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-enabled",
+        "kira-brain.timer"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-brain.timer"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "enable",
+        "--now",
+        "kira-update-check.timer"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-enabled",
+        "kira-update-check.timer"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-update-check.timer"
+      ]
+    ]
+  },
+  "restart": {
+    "code": 0,
+    "out": "✓ Restarted: kira + telegram-poll\\n",
+    "err": "",
+    "calls": [
+      [
+        "systemctl",
+        "--user",
+        "daemon-reload"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "restart",
+        "kira.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "restart",
+        "kira-telegram-poll.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-telegram-poll.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-telegram-userbot.service"
+      ]
+    ]
+  },
+  "status": {
+    "code": 0,
+    "out": "updates: stable (kira beta / kira stable)\\n",
+    "err": "",
+    "calls": [
+      [
+        "systemctl",
+        "--user",
+        "status",
+        "--no-pager",
+        "-n",
+        "5",
+        "kira.service",
+        "kira-telegram-poll.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "list-timers",
+        "--no-pager",
+        "kira-brain.timer",
+        "kira-update-check.timer"
+      ]
+    ]
+  },
+  "logs": {
+    "code": 0,
+    "out": "",
+    "err": "",
+    "calls": [
+      [
+        "journalctl",
+        "--user",
+        "-u",
+        "kira.service",
+        "-f",
+        "-n",
+        "50"
+      ]
+    ]
+  },
+  "pollLogs": {
+    "code": 0,
+    "out": "",
+    "err": "",
+    "calls": [
+      [
+        "journalctl",
+        "--user",
+        "-u",
+        "kira-telegram-poll.service",
+        "-f",
+        "-n",
+        "50"
+      ]
+    ]
+  },
+  "failedRestart": {
+    "code": 1,
+    "out": "",
+    "err": "SystemdControlError: systemctl --user restart kira.service failed (exit 7). Check: journalctl --user -u kira.service -n 100 --no-pager",
+    "calls": [
+      [
+        "systemctl",
+        "--user",
+        "daemon-reload"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "restart",
+        "kira.service"
+      ]
+    ]
+  },
+  "quiesceRestore": {
+    "code": 0,
+    "out": "[{\\"unit\\":\\"kira-brain.timer\\",\\"loadState\\":\\"loaded\\",\\"active\\":true,\\"enabled\\":true},{\\"unit\\":\\"kira-brain.service\\",\\"loadState\\":\\"loaded\\",\\"active\\":false,\\"enabled\\":false},{\\"unit\\":\\"kira-telegram-userbot.service\\",\\"loadState\\":\\"loaded\\",\\"active\\":true,\\"enabled\\":false}]\\n",
+    "err": "",
+    "calls": [
+      [
+        "systemctl",
+        "--user",
+        "show",
+        "kira-brain.timer",
+        "--property=LoadState",
+        "--value"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-brain.timer"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-enabled",
+        "kira-brain.timer"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "show",
+        "kira-brain.service",
+        "--property=LoadState",
+        "--value"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-brain.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-enabled",
+        "kira-brain.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "show",
+        "kira-telegram-userbot.service",
+        "--property=LoadState",
+        "--value"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-telegram-userbot.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-enabled",
+        "kira-telegram-userbot.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "stop",
+        "kira-brain.timer"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-brain.timer"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "stop",
+        "kira-brain.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "stop",
+        "kira-telegram-userbot.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-brain.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-telegram-userbot.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "stop",
+        "kira.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "stop",
+        "kira-telegram-poll.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-telegram-poll.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "show",
+        "kira-brain.timer",
+        "--property=LoadState",
+        "--value"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-enabled",
+        "kira-brain.timer"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-brain.timer"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "start",
+        "kira-brain.timer"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-enabled",
+        "kira-brain.timer"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-brain.timer"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "show",
+        "kira-brain.service",
+        "--property=LoadState",
+        "--value"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-enabled",
+        "kira-brain.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-brain.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-enabled",
+        "kira-brain.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-brain.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "show",
+        "kira-telegram-userbot.service",
+        "--property=LoadState",
+        "--value"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-enabled",
+        "kira-telegram-userbot.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-telegram-userbot.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "start",
+        "kira-telegram-userbot.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-enabled",
+        "kira-telegram-userbot.service"
+      ],
+      [
+        "systemctl",
+        "--user",
+        "is-active",
+        "kira-telegram-userbot.service"
+      ]
+    ]
+  },
+  "telegramRestart": {
+    "code": 0,
+    "out": "true\\n",
+    "err": "",
+    "calls": [
+      [
+        "systemctl",
+        "--user",
+        "restart",
+        "kira.service",
+        "kira-telegram-poll.service"
+      ]
+    ]
+  }
+}
+`;
