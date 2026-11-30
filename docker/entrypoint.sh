@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+APP_DIR="/app"
+cd "$APP_DIR"
+
+ROLE="${KIRA_ROLE:-all}"
+RUNTIME_ENV_FILE="${KIRA_ENV_FILE:-/tmp/kira/.runtime.env}"
+mkdir -p /tmp/kira
+
+# ── Role: Policy Gateway (owns /gateway-secrets & /gateway-data, no LLM) ────
+if [ "$ROLE" = "gateway" ]; then
+  SECRETS_DIR="${GATEWAY_SECRETS_DIR:-/gateway-secrets}"
+  GW_DATA_DIR="${GATEWAY_DATA_DIR:-/gateway-data}"
+  mkdir -p "$SECRETS_DIR" "$GW_DATA_DIR"
+  if [ ! -f "$SECRETS_DIR/policy.json" ]; then
+    cp "$APP_DIR/services/policy-gateway/policy.default.json" "$SECRETS_DIR/policy.json"
+    chmod 600 "$SECRETS_DIR/policy.json" 2>/dev/null || true
+  fi
+  export POLICY_GATEWAY_HOST="${POLICY_GATEWAY_HOST:-0.0.0.0}"
+  export POLICY_GATEWAY_PORT="${POLICY_GATEWAY_PORT:-8725}"
+  export GATEWAY_SECRETS_DIR="$SECRETS_DIR"
+  export GATEWAY_DATA_DIR="$GW_DATA_DIR"
+  echo "[kira-gateway] Starting Policy Gateway on ${POLICY_GATEWAY_HOST}:${POLICY_GATEWAY_PORT}..."
+  exec node services/policy-gateway/server.ts
+fi
+
+# ── Materialize clean runtime .env in /tmp/kira (works even when /app is read-only) ─
+SOURCE_ENV=""
+if [ -f "$APP_DIR/.env" ]; then
+  SOURCE_ENV="$APP_DIR/.env"
+fi
+
+SOURCE_ENV="$SOURCE_ENV" RUNTIME_ENV_FILE="$RUNTIME_ENV_FILE" ROLE="$ROLE" node --input-type=module -e '
+  import { randomBytes } from "node:crypto";
+  import { existsSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
+  import { parseEnv } from "node:util";
+
+  const role = process.env.ROLE || "all";
+  const src = process.env.SOURCE_ENV || "";
+  const outPath = process.env.RUNTIME_ENV_FILE;
+  const fromFile = src && existsSync(src) ? parseEnv(readFileSync(src, "utf8")) : {};
+  const merged = { ...fromFile };
+
+  const allowedKeys = [
+    "AGENT_LANGUAGE",
+    "MODEL_PROVIDER",
+    "OLLAMA_API_KEY", "OLLAMA_MODEL", "OLLAMA_VISION_MODEL", "OLLAMA_CONTEXT_WINDOW", "OLLAMA_BASE_URL",
+    "OPENCODE_API_KEY", "OPENCODE_MODEL", "OPENCODE_PROTOCOL", "OPENCODE_VISION_MODEL", "OPENCODE_VISION_PROTOCOL", "OPENCODE_CONTEXT_WINDOW",
+    "OPENROUTER_API_KEY", "OPENROUTER_MODEL", "OPENROUTER_VISION_MODEL", "OPENROUTER_CONTEXT_WINDOW",
+    "CODEX_MODEL", "CODEX_CONTEXT_WINDOW",
+    "CLAUDE_MODEL", "CLAUDE_CONTEXT_WINDOW", "CLAUDE_COMMAND", "CLAUDE_SESSION_CWD",
+    "CUSTOM_BASE_URL", "CUSTOM_API_KEY", "CUSTOM_MODEL", "CUSTOM_VISION_MODEL", "CUSTOM_CONTEXT_WINDOW", "CUSTOM_REASONING",
+    "THINKING_EFFORT", "HELPER_MODEL", "AGENT_BROWSER_MAX_OUTPUT",
+    "TELEGRAM_BOT_TOKEN", "TELEGRAM_BOT_USERNAME", "TELEGRAM_WEBHOOK_SECRET_TOKEN",
+    "TELEGRAM_ALLOWED_USER_IDS", "TELEGRAM_DIGEST_CHAT_ID",
+    "TELEGRAM_REPLAY_RETIRE_THRESHOLD_MS", "TELEGRAM_COLLECT_QUIET_MS", "SUPPORT_CHAT_URL",
+    "DEEPGRAM_API_KEY", "DEEPGRAM_LANGUAGE", "DEEPGRAM_KEYTERMS",
+    "SEARCH_PROVIDER", "TAVILY_API_KEY", "BRAVE_API_KEY", "EXA_API_KEY", "PARALLEL_API_KEY",
+    "MEMORY_SEARCH_MODE", "JINA_API_KEY", "DEEPINFRA_API_KEY", "MEMORY_EMBED_PROVIDER", "MEMORY_EMBED_MODEL", "MEMORY_EMBED_URL",
+    "ASSISTANT_TIMEZONE", "ASSISTANT_VAULT_DIR", "ASSISTANT_DATA_DIR",
+    "KIRA_PORT", "ASSISTANT_HOST", "ASSISTANT_BEARER", "KIRA_PLUGIN_STATS", "MEMORY_NIGHT_TIME",
+    "KIRA_SAFE_MODE", "KIRA_POLICY_GATEWAY", "POLICY_GATEWAY_URL", "POLICY_AGENT_TOKEN", "POLICY_ADMIN_TOKEN"
+  ];
+
+  for (const k of allowedKeys) {
+    if (process.env[k] !== undefined) merged[k] = process.env[k];
+  }
+
+  // Zero-Trust isolation: core NEVER gets POLICY_ADMIN_TOKEN
+  if (role === "core") {
+    delete merged.POLICY_ADMIN_TOKEN;
+  }
+
+  if (!merged.AGENT_LANGUAGE) merged.AGENT_LANGUAGE = "ru";
+  if (!merged.ASSISTANT_TIMEZONE) merged.ASSISTANT_TIMEZONE = "UTC";
+  if (!merged.ASSISTANT_VAULT_DIR) merged.ASSISTANT_VAULT_DIR = "/app/vault";
+  if (!merged.ASSISTANT_DATA_DIR) merged.ASSISTANT_DATA_DIR = "/app/data";
+  if (!merged.KIRA_PORT) merged.KIRA_PORT = "8723";
+  if (!merged.ASSISTANT_HOST) merged.ASSISTANT_HOST = `http://127.0.0.1:${merged.KIRA_PORT}`;
+  if (!merged.KIRA_PLUGIN_STATS) merged.KIRA_PLUGIN_STATS = "off";
+  if (!merged.TELEGRAM_WEBHOOK_SECRET_TOKEN) {
+    merged.TELEGRAM_WEBHOOK_SECRET_TOKEN = randomBytes(24).toString("hex");
+  }
+  if (!merged.ASSISTANT_BEARER) {
+    merged.ASSISTANT_BEARER = randomBytes(32).toString("base64url");
+  }
+
+  const lines = Object.entries(merged)
+    .filter(([, v]) => v !== undefined && v !== "")
+    .map(([k, v]) => `${k}=${String(v).replace(/\r?\n/g, " ")}`);
+  writeFileSync(outPath, `${lines.join("\n")}\n`, { mode: 0o600 });
+  chmodSync(outPath, 0o600);
+'
+
+KIRA_PORT="$(node --env-file="$RUNTIME_ENV_FILE" -p 'process.env.KIRA_PORT || "8723"')"
+ASSISTANT_TIMEZONE="$(node --env-file="$RUNTIME_ENV_FILE" -p 'process.env.ASSISTANT_TIMEZONE || "UTC"')"
+ASSISTANT_VAULT_DIR="$(node --env-file="$RUNTIME_ENV_FILE" -p 'process.env.ASSISTANT_VAULT_DIR || "/app/vault"')"
+ASSISTANT_DATA_DIR="$(node --env-file="$RUNTIME_ENV_FILE" -p 'process.env.ASSISTANT_DATA_DIR || "/app/data"')"
+ASSISTANT_HOST="$(node --env-file="$RUNTIME_ENV_FILE" -p 'process.env.ASSISTANT_HOST || ("http://127.0.0.1:" + (process.env.KIRA_PORT || "8723"))')"
+
+export PORT="$KIRA_PORT"
+export TZ="$ASSISTANT_TIMEZONE"
+export ASSISTANT_DATA_DIR
+export ASSISTANT_VAULT_DIR
+export WORKFLOW_LOCAL_HEADERS_TIMEOUT_MS="${WORKFLOW_LOCAL_HEADERS_TIMEOUT_MS:-3600000}"
+export WORKFLOW_LOCAL_BODY_TIMEOUT_MS="${WORKFLOW_LOCAL_BODY_TIMEOUT_MS:-3600000}"
+export AGENT_BROWSER_MAX_OUTPUT="${AGENT_BROWSER_MAX_OUTPUT:-24000}"
+
+mkdir -p "$ASSISTANT_DATA_DIR" "$ASSISTANT_VAULT_DIR"
+
+# ── Role: Telegram Poller Bridge (holds POLICY_ADMIN_TOKEN, NO LLM) ─────────
+if [ "$ROLE" = "poller" ]; then
+  echo "[kira-poller] Waiting for Kira core at ${ASSISTANT_HOST}/ ..."
+  for _ in $(seq 1 120); do
+    if curl -sS --max-time 2 -o /dev/null "${ASSISTANT_HOST}/" 2>/dev/null; then
+      break
+    fi
+    sleep 0.5
+  done
+  echo "[kira-poller] Starting Telegram polling bridge..."
+  exec node --env-file="$RUNTIME_ENV_FILE" scripts/telegram-poll.mjs
+fi
+
+# Seed vault on first boot if empty (core / all)
+if [ ! -f "$ASSISTANT_VAULT_DIR/CORE.md" ]; then
+  echo "[kira-docker] Initializing vault at $ASSISTANT_VAULT_DIR..."
+  node --env-file="$RUNTIME_ENV_FILE" scripts/init-vault.mjs
+fi
+
+node --env-file="$RUNTIME_ENV_FILE" scripts/recover-interrupted-turns.ts || true
+
+# ── Role: Core only (isolated LLM container, no POLICY_ADMIN_TOKEN) ─────────
+if [ "$ROLE" = "core" ]; then
+  BIND_HOST="${KIRA_BIND_HOST:-0.0.0.0}"
+  echo "[kira-core] Starting isolated Kira core on ${BIND_HOST}:${KIRA_PORT} (KIRA_SAFE_MODE=${KIRA_SAFE_MODE:-1})..."
+  exec env -u POLICY_ADMIN_TOKEN -u GATEWAY_USERBOT_TOKEN \
+    KIRA_SAFE_MODE="${KIRA_SAFE_MODE:-1}" \
+    node --env-file="$RUNTIME_ENV_FILE" node_modules/eve/bin/eve.js start --host "$BIND_HOST"
+fi
+
+# ── Role: All-in-one (backwards-compatible single container) ─────────────────
+CORE_PID=""
+BRIDGE_PID=""
+
+shutdown() {
+  echo "[kira-docker] Shutting down Kira..."
+  [ -n "$BRIDGE_PID" ] && kill -TERM "$BRIDGE_PID" 2>/dev/null || true
+  [ -n "$CORE_PID" ] && kill -TERM "$CORE_PID" 2>/dev/null || true
+  wait "$BRIDGE_PID" 2>/dev/null || true
+  wait "$CORE_PID" 2>/dev/null || true
+  exit 0
+}
+trap shutdown TERM INT
+
+echo "[kira-docker] Starting Kira core on 127.0.0.1:${KIRA_PORT} (TZ=${TZ})..."
+env -u POLICY_ADMIN_TOKEN -u GATEWAY_USERBOT_TOKEN \
+  node --env-file="$RUNTIME_ENV_FILE" node_modules/eve/bin/eve.js start --host 127.0.0.1 &
+CORE_PID=$!
+
+READY=0
+for _ in $(seq 1 120); do
+  if ! kill -0 "$CORE_PID" 2>/dev/null; then
+    echo "[kira-docker] Kira core exited during startup." >&2
+    wait "$CORE_PID" || true
+    exit 1
+  fi
+  if curl -sS --max-time 2 -o /dev/null "http://127.0.0.1:${KIRA_PORT}/" 2>/dev/null; then
+    READY=1
+    break
+  fi
+  sleep 0.5
+done
+
+if [ "$READY" -ne 1 ]; then
+  echo "[kira-docker] Timed out waiting for Kira core on 127.0.0.1:${KIRA_PORT}." >&2
+  shutdown
+  exit 1
+fi
+
+echo "[kira-docker] Kira core ready. Starting Telegram long-polling bridge..."
+node --env-file="$RUNTIME_ENV_FILE" scripts/telegram-poll.mjs &
+BRIDGE_PID=$!
+
+wait -n "$CORE_PID" "$BRIDGE_PID"
+RC=$?
+echo "[kira-docker] A Kira process exited (code=$RC), stopping container..." >&2
+kill -TERM "$BRIDGE_PID" "$CORE_PID" 2>/dev/null || true
+wait || true
+exit "$RC"

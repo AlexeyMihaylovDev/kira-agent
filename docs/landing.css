@@ -41,6 +41,7 @@ html {
   scroll-padding-top: 24px;
   accent-color: var(--accent);
   -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
 }
 
 body {
@@ -210,6 +211,16 @@ button {
   display: flex;
   gap: 24px;
   margin-inline: auto;
+}
+
+.header nav a {
+  white-space: nowrap;
+}
+
+.langs {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .header nav a:hover,
@@ -1452,18 +1463,61 @@ button {
   color: var(--muted);
 }
 
+.install-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin: 16px auto 0;
+  padding: 4px;
+  border: 1px solid #b9e3cb;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.install-tabs button {
+  padding: 7px 15px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.install-tabs button:hover:not([aria-selected="true"]) {
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--ink);
+}
+
+.install-tabs button[aria-selected="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
 .cmd {
   display: flex;
   align-items: center;
   gap: 12px;
   width: fit-content;
   max-width: 100%;
-  margin: 22px auto 0;
+  margin: 12px auto 0;
   padding: 7px 7px 7px 18px;
   border: 1px solid #b9e3cb;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.6);
   text-align: left;
+}
+
+.install-note {
+  max-width: 44em;
+  margin: 10px auto 0;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .cmd code {
@@ -1904,5 +1958,139 @@ body .kira-consent button:focus-visible {
   .msg,
   .kb {
     transition: none;
+  }
+}
+
+/* ---------- RTL (Hebrew) logical adjustments ---------- */
+html[dir="rtl"] {
+  --font: "Heebo", "Geologica", "Avenir Next", system-ui, sans-serif;
+  --hand: "Playpen Sans Hebrew", "Caveat", cursive;
+}
+
+html[dir="rtl"] .skip {
+  left: auto;
+  inset-inline-start: 16px;
+}
+
+html[dir="rtl"] .hero-fold {
+  transform: translate(-50%, -50%) scaleX(-1);
+}
+
+html[dir="rtl"] .sbar {
+  direction: ltr;
+}
+
+html[dir="rtl"] .chead .pill svg {
+  transform: scaleX(-1);
+}
+
+html[dir="rtl"] .msg.bot {
+  border-bottom-left-radius: 15px;
+  border-end-start-radius: 5px;
+}
+
+html[dir="rtl"] .msg.me {
+  border-bottom-right-radius: 15px;
+  border-end-end-radius: 5px;
+}
+
+html[dir="rtl"] .msg time {
+  text-align: end;
+}
+
+html[dir="rtl"] .msg .src,
+html[dir="rtl"] .vcode {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+html[dir="rtl"] .todo li,
+html[dir="rtl"] .steps li {
+  padding-inline: 22px 0;
+}
+
+html[dir="rtl"] .todo li::before {
+  left: auto;
+  inset-inline-start: 0;
+}
+
+html[dir="rtl"] .steps li::before {
+  left: auto;
+  inset-inline-start: 1px;
+}
+
+html[dir="rtl"] .steps li::after {
+  left: auto;
+  inset-inline-start: 7px;
+}
+
+html[dir="rtl"] .vb {
+  border-radius: 16px;
+  border-end-end-radius: 5px;
+}
+
+html[dir="rtl"] .vbadge {
+  margin-left: 0;
+  margin-inline-start: auto;
+}
+
+html[dir="rtl"] .ask-b {
+  border-radius: 16px;
+  border-end-start-radius: 5px;
+}
+
+html[dir="rtl"] .marq {
+  direction: ltr;
+}
+
+html[dir="rtl"] .svc {
+  direction: rtl;
+  padding-inline: 11px 20px;
+}
+
+html[dir="rtl"] .price h2 span {
+  margin: 0.08em -0.1em 0 0;
+  padding: 0 0.1em 0.08em 0.14em;
+}
+
+html[dir="rtl"] .cmd {
+  direction: ltr;
+  text-align: left;
+}
+
+html[dir="rtl"] .footer-cols a,
+html[dir="rtl"] .footer-cols button {
+  text-align: start;
+}
+
+html[dir="rtl"] .hint {
+  right: auto;
+  left: calc(100% + 6px);
+  transform: rotate(4deg);
+}
+
+html[dir="rtl"] .hint svg {
+  transform: scaleX(-1);
+}
+
+@media (max-width: 1080px) {
+  html[dir="rtl"] .hint {
+    left: auto;
+    right: 8px;
+    bottom: -6px;
+    transform: rotate(3deg);
+  }
+
+  html[dir="rtl"] .hint svg {
+    order: -1;
+    transform: rotate(100deg) scaleX(-1) scaleY(-1);
+    width: 40px;
+  }
+}
+
+@media (max-width: 860px) {
+  html[dir="rtl"] .header-actions {
+    margin-left: 0;
+    margin-inline-start: auto;
   }
 }

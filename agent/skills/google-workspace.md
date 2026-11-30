@@ -2,10 +2,16 @@
 description: "Google через gws: Gmail, Календарь, Задачи, Drive, Таблицы, Документы; подключение ключа."
 ---
 
-# Google Workspace (`gws`)
+# Google Workspace (`policy-gateway` / `gws`)
 
-У тебя есть CLI `gws` — единый интерфейс ко всем API Google Workspace. Запускай через `bash`.
-Вывод — всегда структурированный JSON: парси его, а не пересказывай сырьё.
+> **Важно (`KIRA_POLICY_GATEWAY=1`):** когда включён Policy Gateway, прямой вызов `gws` через `bash` закрыт `host-guard`. Используй MCP-инструменты `policy-gateway` (найди через `connection_search`):
+>
+> - `connection__policy-gateway__gmail_list`, `gmail_get`, `gmail_create_draft`, `gmail_trash` (до 10 писем за раз, без `STARRED`), `gmail_modify_labels`, `gmail_send`, `gmail_reply`
+> - `connection__policy-gateway__calendar_list`, `calendar_create_event`, `calendar_delete_event`
+> - `connection__policy-gateway__drive_list`, `drive_get`, `drive_upload`, `drive_share`, `drive_trash`
+>   Когда инструмент возвращает `status: "pending_owner_approval"`, карточка подтверждения с кнопками `[✅ Подтвердить]` / `[❌ Отмена]` уже отправлена владельцу в Telegram — просто сообщи об этом.
+
+Если `KIRA_POLICY_GATEWAY` выключен, доступен CLI `gws` — единый интерфейс ко всем API Google Workspace. Вывод — всегда структурированный JSON: парси его, а не пересказывай сырьё.
 Календарь показывай владельцу виджетом (скилл `widgets`): день — лентой событий, неделя и
 месяц — сеткой с переключателем; список писем — виджетом со списком.
 

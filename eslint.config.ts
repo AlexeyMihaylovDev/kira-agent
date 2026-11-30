@@ -15,6 +15,8 @@ export default defineConfig([
     ".eve/",
     "services/telegram-userbot/",
     "data/",
+    "gateway-secrets/",
+    "gateway-data/",
     ".scratch/",
     ".worktrees/",
     ".claude/",

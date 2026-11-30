@@ -1,0 +1,123 @@
+<p align="right"><a href="./README.md">עברית</a> · <b>English</b> · <a href="./README.ru.md">Русский</a></p>
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
+  <img src="docs/brand/logo-light.svg" alt="KIRA" width="320">
+</picture>
+
+### **Personal AI assistant in Telegram**
+
+**Kira lives in your chat. You talk — she files, remembers and acts.**
+
+[![Release](https://img.shields.io/github/v/release/AlexeyMihaylovDev/kira-agent?color=brightgreen)](https://github.com/AlexeyMihaylovDev/kira-agent/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Docker Ready](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
+[![Zero-Trust Gateway](https://img.shields.io/badge/security-Zero--Trust_Policy_Gateway-08451e)](services/policy-gateway)
+[![Node 24](https://img.shields.io/badge/node->=24-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+
+[Site](https://kira-agent.com) · [Use cases](#why-people-run-kira) · [Memory](#the-memory-tree) · [Zero-Trust Security](#security--zero-trust-policy-gateway) · [Install](#install) · [Providers](#providers--cost) · [Docs](#documentation)
+
+</div>
+
+---
+
+**Kira (`kira-agent`)** is a self-hosted personal AI assistant in Telegram with layered long-term memory stored in a plain-Markdown Obsidian-compatible vault you own. Voice notes from the car, photos, PDFs/spreadsheets, forwarded messages and decisions become structured cards Kira remembers months later — protected by a **Zero-Trust Policy Gateway** for Gmail, Google Workspace, personal Telegram and server commands.
+
+[![Install with AI agent](https://img.shields.io/badge/Install_with_AI_agent-08451e?style=for-the-badge)](https://kira-agent.com/install.txt)
+
+Paste this into Claude Code, Codex or Claude Desktop:
+
+```text
+Install Kira for me, instructions: https://kira-agent.com/install.txt
+```
+
+Or install directly on **Linux, macOS, Docker or Windows**:
+
+```bash
+# Linux (Ubuntu / Debian) & macOS
+curl -fsSL https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.sh | bash
+```
+
+```bash
+# Docker Compose (Linux / macOS / Windows Docker Desktop)
+git clone https://github.com/AlexeyMihaylovDev/kira-agent.git && cd kira-agent && cp .env.example .env && docker compose up -d
+```
+
+```powershell
+# Windows 10/11 (PowerShell)
+irm https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.ps1 | iex
+```
+
+## Why people run Kira
+
+- **Daily brief arrives on its own** — meetings, unread emails, Telegram threads and reminders summarized every morning.
+- **Voice notes become tasks & cards** — a five-minute voice note turns into tasks, reminders and contact/project cards.
+- **Secretary inside Telegram** — optional personal-account Userbot (QR login in chat) summarizes noisy groups and drafts replies.
+- **Docs, Gmail, Calendar & Drive** — reads PDFs, DOCX and 4,000-row spreadsheets, prepares quotes and manages Workspace right from chat.
+- **Autonomous goals & smart reminders** — tracks multi-day goals on a schedule and messages you only when something changes.
+
+Explore 25+ real scenarios: **[Use cases](docs/use-cases.md)**.
+
+## The Memory Tree
+
+<img src="assets/kira-memory-tree.webp" alt="How Kira remembers: leaves are days, branches are weeks and months, trunk is CORE.md and cards" width="100%">
+
+| Layer       | What lives there                                                                             | Path                                                 |
+| ----------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| 🍃 Leaves   | verbatim daily transcript, Kira's replies included                                           | `daily/YYYY-MM-DD.md`                                |
+| 🌿 Branches | summaries folded upward: day → week → month → year                                           | `summaries/daily/`, `weekly/`, `monthly/`, `yearly/` |
+| 🪵 Trunk    | `CORE.md` (≤3600 chars, in every prompt) + typed cards: contacts, projects, decisions, ideas | `CORE.md`, `cards/`                                  |
+
+Full architecture: [docs/memory.md](docs/memory.md).
+
+## Security & Zero-Trust Policy Gateway
+
+<img src="assets/kira-security-gate.webp" alt="Kira security gate and Zero-Trust Policy Gateway" width="100%">
+
+Kira enforces **Zero Trust toward the LLM itself** via `services/policy-gateway`:
+
+1. **Credential Isolation:** Google OAuth (`gws`), Telethon userbot sessions, SSH keys and `POLICY_ADMIN_TOKEN` live inside the isolated `kira-gateway` service — never inside the LLM container.
+2. **Deterministic Policy Engine (`policy.json`):**
+   - **Safe Gmail cleanup:** permanent `delete` is unconditionally `DENY`. Moving spam to Trash (`gmail_trash`, 30-day recovery) is rate-limited (`maxPerBurst: 10`, `maxPerHour: 40`) and blocks `STARRED`, `IMPORTANT` and `protectedSenders`.
+   - **Out-of-band Telegram Approval Buttons (`REQUIRE_APPROVAL`):** outbound emails (`gmail_send`), personal Telegram sends (`userbot_send_message`), Drive sharing and SSH commands freeze in the gateway and send an approval card with **`[✅ Approve]` / `[❌ Cancel]`** buttons to Telegram. Taps are intercepted directly by `kira-poller` **outside the LLM** and execute the exact SHA-256-verified payload you saw.
+3. **`host-guard` & Inbound/Outbound Gates:** `bash` and file tools block `.env`/secret reads and self-code modification (`read_only: true` in Docker), untrusted inputs pass prompt-injection sanitization, and all outbound replies pass secret redaction. Details: [docs/security.md](docs/security.md).
+
+## Install
+
+[![Install with AI agent](https://img.shields.io/badge/Install_with_AI_agent-08451e?style=for-the-badge)](https://kira-agent.com/install.txt)
+
+Ask Claude Code, Codex or Claude Desktop to install Kira:
+
+```text
+Install Kira for me, instructions: https://kira-agent.com/install.txt
+```
+
+- **Linux / macOS:** `curl -fsSL https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.sh | bash`
+- **Docker Compose (3-container isolated stack):** `docker compose up -d --build`
+- **Windows PowerShell:** `irm https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.ps1 | iex`
+- **Beta channel:** `curl -fsSL https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/beta/install.sh | KIRA_BETA=1 bash` (or `kira beta` / `kira stable`).
+
+Full setup guide: [docs/install.md](docs/install.md).
+
+## Providers & cost
+
+| Provider         | How you pay                                   |
+| ---------------- | --------------------------------------------- |
+| Claude (Pro/Max) | your Pro/Max subscription via CLI, no API key |
+| OpenAI (ChatGPT) | your Plus/Pro subscription, no API key        |
+| OpenCode Go      | API key, ~$10/mo ($5 first month)             |
+| Ollama Cloud     | API key, ~$20/mo                              |
+| OpenRouter       | API key, pay-as-you-go, 300+ models           |
+| Custom           | your own OpenAI-compatible endpoint           |
+
+Details: [docs/providers.md](docs/providers.md).
+
+## Documentation
+
+[Use cases](docs/use-cases.md) · [Install](docs/install.md) · [Configuration](docs/configuration.md) · [Memory](docs/memory.md) · [Providers](docs/providers.md) · [Security](docs/security.md) · [Deploy](docs/deploy.md) · [CLI](docs/cli.md) · [Menu](docs/menu.md) · [Reminders](docs/reminders.md) · [Extending](docs/extending.md) · [Plugins](docs/plugins.md) · [FAQ](docs/faq.md) · [CHANGELOG](CHANGELOG.md)
+
+## License
+
+[MIT](LICENSE)

@@ -8,6 +8,7 @@ import {
   walkBound,
   walkFiles,
 } from "../lib/vault-file-search.ts";
+import { checkSafeFilePath } from "../lib/host-guard.ts";
 
 // Host-native glob. Переопределяет встроенный glob eve: ищет файлы на реальной ФС VPS.
 // fast-glob в node_modules отсутствует, поэтому реализовано через рекурсивный обход fs
@@ -30,10 +31,12 @@ export default defineTool({
   }),
   async execute({ pattern, cwd }, { abortSignal }) {
     const root = resolveVaultToolRoot(cwd);
+    const rootGuard = checkSafeFilePath(root, "search");
+    if (rootGuard) return [rootGuard];
     const bound = walkBound(abortSignal);
-    const all = (await walkFiles(root, bound)).map((file) =>
-      relative(root, file).split(sep).join("/"),
-    );
+    const all = (await walkFiles(root, bound))
+      .filter((file) => checkSafeFilePath(file, "search") === null)
+      .map((file) => relative(root, file).split(sep).join("/"));
     const re = globToRegExp(pattern);
     const matches = all.filter((p) => re.test(p)).sort();
     const hint = bound.truncated ? [`… ${WALK_HINT}`] : [];

@@ -13,6 +13,8 @@ dist
 .DS_Store
 *.tsbuildinfo
 data
+gateway-secrets/
+gateway-data/
 .claude
 # Telegram userbot proxy: локальный venv и файлы сессии (секреты аккаунта).
 services/telegram-userbot/.venv

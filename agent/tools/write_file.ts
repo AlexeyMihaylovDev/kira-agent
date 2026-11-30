@@ -18,6 +18,7 @@ import { commitVaultWrite } from "../lib/vault-commit.ts";
 import { localStamp } from "../lib/vault-daily.ts";
 import { vaultDirErrorText } from "../lib/vault-error.ts";
 import { brokenLinksIn } from "../lib/vault-links.ts";
+import { checkSafeFilePath } from "../lib/host-guard.ts";
 
 // Память пишет её код; write_file оставляет внешние файлы и library/.
 const MEMORY = /^(?:daily|summaries|weekly|monthly|yearly|cards)(?:\/|$)/u;
@@ -105,6 +106,8 @@ export default defineTool({
   async execute({ path, content }) {
     const bytes = Buffer.byteLength(content, "utf8");
     try {
+      const guardErr = checkSafeFilePath(resolve(path), "write");
+      if (guardErr) return { ok: false, path, error: guardErr };
       const vault = resolveVaultDir(process.cwd());
       const blocked = unverifiable(vault, resolve(path));
       if (blocked) {

@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "approvalTtlSeconds": 600,
+  "gmail": {
+    "trash": {
+      "mode": "allow_with_limits",
+      "maxPerBurst": 10,
+      "maxPerHour": 40,
+      "forbidLabels": ["STARRED", "IMPORTANT"],
+      "protectedSenders": []
+    },
+    "modifyLabels": {
+      "mode": "allow_with_limits",
+      "maxPerBurst": 20,
+      "maxPerHour": 100
+    },
+    "createDraft": {
+      "mode": "allow"
+    },
+    "send": {
+      "mode": "require_approval",
+      "trustedRecipients": []
+    },
+    "reply": {
+      "mode": "require_approval",
+      "trustedRecipients": []
+    },
+    "deleteForever": {
+      "mode": "deny"
+    }
+  },
+  "workspace": {
+    "calendarList": { "mode": "allow" },
+    "calendarCreateEvent": {
+      "mode": "allow_with_limits",
+      "maxPerHour": 10,
+      "requireApprovalWithExternalAttendees": true
+    },
+    "calendarDeleteEvent": { "mode": "require_approval" },
+    "driveList": { "mode": "allow" },
+    "driveGet": { "mode": "allow" },
+    "driveUpload": { "mode": "require_approval" },
+    "driveShare": { "mode": "require_approval" },
+    "driveTrash": { "mode": "require_approval" }
+  },
+  "userbot": {
+    "listDialogs": { "mode": "allow" },
+    "getMessages": { "mode": "allow" },
+    "searchMessages": { "mode": "allow" },
+    "sendMessage": { "mode": "require_approval" },
+    "replyMessage": { "mode": "require_approval" },
+    "forwardMessage": { "mode": "require_approval" },
+    "deleteMessages": { "mode": "deny" }
+  },
+  "shell": {
+    "safeReadPrefixes": [
+      "uptime",
+      "df -h",
+      "free -m",
+      "uname -a",
+      "date",
+      "whoami",
+      "docker ps",
+      "docker stats --no-stream",
+      "systemctl status"
+    ],
+    "denyPatterns": [
+      "rm\\s+-rf\\s+/(?:\\s|$)",
+      "rm\\s+-rf\\s+~",
+      "\\bmkfs\\b",
+      "\\bdd\\s+if=",
+      ":\\(\\)\\s*\\{",
+      "chmod\\s+-R\\s+777\\s+/",
+      "gateway-secrets",
+      "POLICY_ADMIN_TOKEN"
+    ],
+    "sshDefaultMode": "require_approval"
+  }
+}

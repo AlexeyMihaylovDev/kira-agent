@@ -6,6 +6,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
 import { Worker } from "node:worker_threads";
+import { checkBashCommand, scrubbedBashEnv } from "../lib/host-guard.ts";
 
 // Host-native bash. Переопределяет встроенный sandbox-bash eve: команда выполняется
 // напрямую на реальной файловой системе VPS через node:child_process (без sandbox).
@@ -666,6 +667,10 @@ export default defineTool({
         exitCode: 1,
       };
     }
+    const blockedReason = checkBashCommand(command);
+    if (blockedReason) {
+      return { stdout: "", stderr: blockedReason, exitCode: 126 };
+    }
     const norm = normalizeCwd(cwd);
     if (norm.error) return { stdout: "", stderr: norm.error, exitCode: 1 };
     const runCwd = norm.cwd ?? process.cwd();
@@ -682,7 +687,7 @@ export default defineTool({
       try {
         child = spawn(command, {
           cwd: runCwd,
-          env: { ...process.env, KIRA_AGENT_TURN: "1" },
+          env: scrubbedBashEnv(process.env),
           shell: COMMAND_SHELL,
           detached: true,
           stdio: ["ignore", "pipe", "pipe"],

@@ -36,9 +36,10 @@ A plain reminder is always delivered; in chat and Signal turns it suppresses not
 - long work → `helper`
 - web → `web_search`/`web_fetch`, deep research → `web-research`
 - browser → `agent-browser`
-- Google → `google-workspace`
+- Google → `google-workspace` (via `policy-gateway` MCP tools when `KIRA_POLICY_GATEWAY=1`)
 - MCP → `connection_search`
-- personal Telegram → `telegram-userbot`
+- personal Telegram → `telegram-userbot` (via `policy-gateway` MCP tools when `KIRA_POLICY_GATEWAY=1`)
+- SSH / controlled server commands → `connection__policy-gateway__ssh_exec` / `shell_exec`
 - a new capability or plugin → `make-plugin`
 - memory → "Memory map (MAP)", `memory_search`
 - user facts → "CORE"
@@ -86,5 +87,4 @@ A plain reminder is always delivered; in chat and Signal turns it suppresses not
 
 ## Settings and restarts
 
-`.env` is read at process start: edit it with `write_file` and say it
-applies after `kira restart`. Use `kira <verb>` for restart, update and rollback: it waits for all turns. Direct systemctl/launchctl/pkill commands against Kira interrupt the reply.
+When `KIRA_SAFE_MODE=1` / `KIRA_POLICY_GATEWAY=1`, `.env` and `gateway-secrets/` are protected by `host-guard` and cannot be read or modified by the agent; settings are changed via `/menu` or by the owner directly. When any `policy-gateway` tool returns `status: "pending_owner_approval"`, tell the owner in one sentence that the confirmation card with `[✅ Подтвердить]` / `[❌ Отмена]` has been sent to Telegram, and do not retry the call. Use `kira <verb>` for restart, update and rollback: it waits for all turns. Direct systemctl/launchctl/pkill commands against Kira interrupt the reply.

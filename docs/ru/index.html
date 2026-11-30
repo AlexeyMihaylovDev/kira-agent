@@ -18,6 +18,7 @@
     <link rel="canonical" href="https://kira-agent.com/ru/" />
     <link rel="alternate" hreflang="en" href="https://kira-agent.com/" />
     <link rel="alternate" hreflang="ru" href="https://kira-agent.com/ru/" />
+    <link rel="alternate" hreflang="he" href="https://kira-agent.com/he/" />
     <link rel="alternate" hreflang="x-default" href="https://kira-agent.com/" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -106,8 +107,7 @@
       }
     </script>
     <link rel="stylesheet" href="/analytics.css?v=2" />
-    <script defer src="/analytics.js?v=2"></script>
-    <link rel="stylesheet" href="/landing.css?v=1" />
+    <link rel="stylesheet" href="/landing.css?v=4" />
     <script>
       document.documentElement.classList.add("js");
     </script>
@@ -147,12 +147,14 @@
       <nav id="site-nav" aria-label="Основная навигация">
         <a href="#features">Примеры задач</a>
         <a href="#connections">Сервисы</a>
-        <a href="#price">Цена</a>
         <a href="#install">Установка</a>
         <a href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/ru/plugins.md">Плагины</a>
       </nav>
       <div class="header-actions">
-        <a class="lang" href="/" lang="en" hreflang="en">EN</a>
+        <span class="langs">
+          <a class="lang" href="/" lang="en" hreflang="en">EN</a>
+          <a class="lang" href="/he/" lang="he" hreflang="he">עב</a>
+        </span>
         <a class="gh" href="https://github.com/AlexeyMihaylovDev/kira-agent" aria-label="GitHub">
           <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
@@ -511,15 +513,15 @@
         <div>
           <img class="price-logo" src="/brand/logo-light.svg" alt="KIRA" width="280" height="99" loading="lazy" />
           <h2>Бесплатно <span>и open source</span></h2>
-          <p class="note">Кира бесплатная, лицензия MIT. Нужны ваш сервер или Mac и модель: подписка ChatGPT или Claude либо ключ OpenCode Go, Ollama Cloud или OpenRouter. Стандартный стек обходится примерно в $14–15 в месяц.</p>
+          <p class="note">Кира бесплатная, лицензия MIT. Работает на Linux, macOS, Windows или в Docker-контейнере — нужна только модель: подписка ChatGPT или Claude либо ключ OpenCode Go, Ollama Cloud или OpenRouter.</p>
         </div>
         <div class="price-art reveal" aria-hidden="true"><canvas id="pixel-mark"></canvas></div>
       </section>
 
       <section class="install" id="install">
         <div class="wrap">
-          <h2 class="h2">Установите Киру через Claude Code или Codex</h2>
-          <p class="copy">Скопируйте фразу и отправьте её своему агенту на сервере или Mac. Он поставит Киру и поможет подключить Telegram и модель.</p>
+          <h2 class="h2">Установите Киру на Linux, macOS, Windows или в Docker</h2>
+          <p class="copy">Скопируйте фразу и отправьте её своему агенту — или установите напрямую одной командой на Linux, macOS, Windows или в Docker-контейнере.</p>
           <div class="install-actions">
             <button id="copy-ai" type="button" class="button" aria-describedby="agent-hint">
               <span class="lbl">Скопировать инструкцию</span>
@@ -527,11 +529,44 @@
             <a class="textlink" href="https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/docs/ru/install.md">Установить самостоятельно</a>
           </div>
           <code id="agent-prompt" hidden>Установи мне Киру, инструкция: https://kira-agent.com/install.txt</code>
-          <p id="agent-hint" class="install-hint">ИИ-агент: вставьте скопированное в Claude Code, Codex или Claude Desktop. Или одной командой на Ubuntu, Debian и macOS:</p>
+          <p id="agent-hint" class="install-hint">ИИ-агент: вставьте скопированное в Claude Code, Codex или Claude Desktop. Или выберите платформу для прямой установки:</p>
+          <div class="install-tabs" role="tablist" aria-label="Платформа установки" data-install-tabs>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="true"
+              tabindex="0"
+              data-cmd="curl -fsSL https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.sh | bash"
+              data-note="Ubuntu, Debian и macOS — ставит зависимости, настраивает Киру и запускает фоновый сервис."
+            >
+              Linux / macOS
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-cmd="git clone https://github.com/AlexeyMihaylovDev/kira-agent.git && cd kira-agent && cp .env.example .env && docker compose up -d"
+              data-note="Docker-контейнер на любом Linux-сервере, macOS и Windows (Docker Desktop) — укажите токен в .env и запустите."
+            >
+              Docker
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-cmd="irm https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.ps1 | iex"
+              data-note="Windows 10/11 (PowerShell) — находит Docker Desktop или WSL2, клонирует репозиторий и поднимает контейнер автоматически."
+            >
+              Windows
+            </button>
+          </div>
           <div class="cmd">
             <code id="cmd">curl -fsSL https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.sh | bash</code>
             <button id="copy" type="button" aria-label="Скопировать команду установки">Копировать</button>
           </div>
+          <p id="install-os-note" class="install-note">Ubuntu, Debian и macOS — ставит зависимости, настраивает Киру и запускает фоновый сервис.</p>
         </div>
       </section>
 
@@ -577,6 +612,7 @@
           <div>
             <span>Сайт</span>
             <a href="/" lang="en" hreflang="en">English</a>
+            <a href="/he/" lang="he" hreflang="he">עברית</a>
             <a href="/privacy/">Приватность</a>
             <button type="button" data-consent-settings hidden>Настройки аналитики</button>
           </div>
@@ -640,7 +676,7 @@
       wireCopy("copy-ai", "agent-prompt");
       wireCopy("copy", "cmd");
     </script>
-    <script defer src="/landing.js?v=1"></script>
+    <script defer src="/landing.js?v=2"></script>
     <script defer src="/analytics.js?v=2"></script>
     <!-- Cloudflare Web Analytics -->
     <script

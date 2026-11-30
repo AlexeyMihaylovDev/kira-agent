@@ -14,6 +14,7 @@ import {
   walkBound,
   type WalkBound,
 } from "../lib/vault-file-search.ts";
+import { checkSafeFilePath } from "../lib/host-guard.ts";
 
 // Host-native grep. Переопределяет встроенный grep eve: regex-поиск по содержимому
 // реальных файлов на ФС VPS (node:fs + RegExp в отдельном потоке). Обход и резолв корня общие с glob.
@@ -177,6 +178,7 @@ async function findMatches(
 ): Promise<ReturnType<typeof result>> {
   const matches: Match[] = [];
   for await (const file of filesAt(root, bound)) {
+    if (checkSafeFilePath(file, "search") !== null) continue;
     const relativePath = relative(root, file).split(sep).join("/");
     if (globExpression !== null && !globExpression.test(relativePath)) continue;
     const remaining = MAX_MATCHES - matches.length;
@@ -207,6 +209,8 @@ export default defineTool({
   async execute({ pattern, path, glob, flags }, { abortSignal }) {
     const root = resolveVaultToolRoot(path);
     const bound = walkBound(abortSignal);
+    const rootGuard = checkSafeFilePath(root, "search");
+    if (rootGuard) return { ...result([], false, bound), error: rootGuard };
     let worker: Worker | undefined;
     try {
       // Validation only: malformed model input returns text in this turn.

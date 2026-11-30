@@ -11,6 +11,7 @@ const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 const phrases = {
   en: `Install Kira for me, instructions: ${INSTALL_URL}`,
   ru: `Установи мне Киру, инструкция: ${INSTALL_URL}`,
+  he: `תתקין לי את קירה, הוראות: ${INSTALL_URL}`,
 };
 
 void test("install.txt pins every link to an existing file in the current or next patch release", () => {
@@ -58,10 +59,20 @@ void test("install.txt lists the complete skill with no duplicate or missing fil
   assert.deepEqual(actual, expected);
 });
 
-for (const lang of ["en", "ru"] as const) {
-  const readme = lang === "en" ? "README.md" : "README.ru.md";
-  const site = lang === "en" ? "docs/index.html" : "docs/ru/index.html";
-  const guide = lang === "en" ? "docs/install.md" : "docs/ru/install.md";
+for (const lang of ["en", "ru", "he"] as const) {
+  const readme =
+    lang === "he"
+      ? "README.md"
+      : lang === "en"
+        ? "README.en.md"
+        : "README.ru.md";
+  const site =
+    lang === "en"
+      ? "docs/index.html"
+      : lang === "ru"
+        ? "docs/ru/index.html"
+        : "docs/he/index.html";
+  const guide = lang === "ru" ? "docs/ru/install.md" : "docs/install.md";
 
   void test(`${lang}: README, site and guide give the same copyable install phrase`, () => {
     const phrase = phrases[lang];
@@ -72,7 +83,7 @@ for (const lang of ["en", "ru"] as const) {
       )?.length,
       2,
     );
-    assert.ok(read(guide).includes(phrase));
+    if (lang !== "he") assert.ok(read(guide).includes(phrase));
     const page = read(site);
     assert.ok(page.replace(/\s+/gu, " ").includes(phrase));
     assert.match(page, /<button\s+id="copy-ai"/u);
@@ -81,7 +92,7 @@ for (const lang of ["en", "ru"] as const) {
     assert.ok(
       read(readme).indexOf(phrase) < read(readme).indexOf("curl -fsSL"),
     );
-    assert.match(page, /Claude Code, Codex (?:or|или) Claude Desktop/u);
+    assert.match(page, /Claude Code, Codex (?:or|или|או) Claude Desktop/u);
   });
 
   for (const clipboard of ["available", "denied", "missing"]) {

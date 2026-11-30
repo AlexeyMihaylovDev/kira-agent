@@ -29,6 +29,37 @@
     addEventListener("keydown", (e) => e.key === "Escape" && set(false));
   }
 
+  /* ---------- install platform tabs ---------- */
+  const tablist = $("[data-install-tabs]");
+  const cmdEl = $("#cmd");
+  if (tablist && cmdEl) {
+    const tabs = $$('[role="tab"]', tablist);
+    const noteEl = $("#install-os-note");
+    const select = (tab) => {
+      tabs.forEach((btn) => {
+        const active = btn === tab;
+        btn.setAttribute("aria-selected", String(active));
+        btn.tabIndex = active ? 0 : -1;
+      });
+      if (tab.dataset.cmd) cmdEl.textContent = tab.dataset.cmd;
+      if (noteEl && tab.dataset.note) noteEl.textContent = tab.dataset.note;
+    };
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener("click", () => select(tab));
+      tab.addEventListener("keydown", (e) => {
+        const rtl = document.documentElement.dir === "rtl";
+        const nextKey = rtl ? "ArrowLeft" : "ArrowRight";
+        const prevKey = rtl ? "ArrowRight" : "ArrowLeft";
+        if (e.key !== nextKey && e.key !== prevKey) return;
+        e.preventDefault();
+        const step = e.key === nextKey ? 1 : -1;
+        const target = tabs[(idx + step + tabs.length) % tabs.length];
+        select(target);
+        target.focus();
+      });
+    });
+  }
+
   /* ---------- reveal on scroll ---------- */
   const targets = $$(".reveal");
   if ("IntersectionObserver" in window && !reduced) {

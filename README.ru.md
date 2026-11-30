@@ -1,4 +1,4 @@
-<p align="right"><a href="./README.md">English</a> · <b>Русский</b></p>
+<p align="right"><a href="./README.md">עברית</a> · <a href="./README.en.md">English</a> · <b>Русский</b></p>
 
 <div align="center">
 
@@ -7,7 +7,9 @@
   <img src="docs/brand/logo-light.svg" alt="KIRA" width="320">
 </picture>
 
-**Кира-агент. Кира — личный агент в Telegram. Многослойная память. Ваш сервер.**
+### **Личный AI-ассистент в Telegram**
+
+**Кира живёт в вашем чате. Вы говорите — она записывает, помнит и действует.**
 
 [![Release](https://img.shields.io/github/v/release/AlexeyMihaylovDev/kira-agent?color=brightgreen)](https://github.com/AlexeyMihaylovDev/kira-agent/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -31,10 +33,21 @@
 Установи мне Киру, инструкция: https://kira-agent.com/install.txt
 ```
 
-Или запустите установщик сами:
+Или установите напрямую на **Linux, macOS, в Docker или Windows**:
 
 ```bash
+# Linux (Ubuntu / Debian) и macOS
 curl -fsSL https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.sh | bash
+```
+
+```bash
+# Docker Compose (изолированный стек из 3 контейнеров: kira-gateway + kira-core + kira-poller)
+git clone https://github.com/AlexeyMihaylovDev/kira-agent.git && cd kira-agent && cp .env.example .env && docker compose up -d
+```
+
+```powershell
+# Windows 10/11 (PowerShell)
+irm https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.ps1 | iex
 ```
 
 ## Зачем люди ставят Киру
@@ -108,11 +121,16 @@ curl -fsSL https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/i
 > [!WARNING]
 > Автоматизация личного аккаунта нарушает правила Telegram, аккаунт могут ограничить или забанить. Юзербот включается вручную и на ваш собственный риск; чтение заметно безопаснее отправки. Подробности: [docs/userbot.md](docs/userbot.md).
 
-## Безопасность и приватность
+## Безопасность, приватность и Zero-Trust Policy Gateway
 
 <img src="assets/kira-security-gate.webp" alt="Недоверенный ввод из Telegram и веба проходит гейт безопасности: заражённые сообщения падают в отсев, до vault доходит только чистый контекст" width="100%">
 
-Веб-страницы, выдача поиска, расшифровки голосовых, подписи и описание присланной картинки доходят до модели только через санитайзер prompt-инъекций. На пересланном текстовом сообщении тот же гейт добавляет к ходу предупреждение, а не фильтрует текст; тела документов, чаты, прочитанные userbot-ом, и вывод `agent-browser` не проверяются вовсе. Всё, что уходит через Outbox, проходит гейт вычистки секретов, а allowlist пользователей закрыт по умолчанию: пустой список не отвечает никому. Ваша память - приватный git-репозиторий, который принадлежит вам; честная граница в том, что модель и расшифровка - облачные API, которые вы сами выбираете и оплачиваете. Устройство гейтов и полная граница: [docs/ru/security.md](docs/ru/security.md).
+Помимо двустороннего санитайзера prompt-инъекций и редактирования секретов на выходе, в Киру встроен детерминированный шлюз **`services/policy-gateway`** (Zero Trust к самой LLM):
+
+- **Изоляция секретов:** OAuth-токены Google (`gws`), сессия личного Telegram, SSH-ключи и `POLICY_ADMIN_TOKEN` хранятся в изолированном контуре `kira-gateway` и недоступны процессу с LLM.
+- **Безопасная уборка Gmail:** безвозвратное `delete` заблокировано (`DENY`); перемещение в Корзину (`gmail_trash`, 30 дней на возврат) ограничено лимитом (`10` за раз / `40` в час) и защищает письма со звездой `STARRED`, `IMPORTANT` и `protectedSenders`.
+- **Подтверждение кнопкой в Telegram мимо LLM:** отправка писем (`gmail_send`), сообщений от вашего личного аккаунта (`userbot_send_message`), шаринг файлов и SSH-команды замораживаются в шлюзе и присылают карточку с кнопками **`[✅ Подтвердить]` / `[❌ Отмена]`**, которые обрабатываются мостом `telegram-poll` напрямую без участия модели.
+- **`host-guard`:** блокирует чтение `.env`/секретов и изменение кода самой защиты (`read_only: true` в Docker). Подробности: [docs/ru/security.md](docs/ru/security.md).
 
 ## Установка
 

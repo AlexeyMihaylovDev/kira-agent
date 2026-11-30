@@ -1,9 +1,36 @@
 (() => {
   'use strict';
   const key = 'kira-analytics-consent-v1';
-  const ru = document.documentElement.lang === 'ru';
+  const lang = document.documentElement.lang;
+  const labels =
+    lang === 'ru'
+      ? {
+          settings: 'Приватность',
+          title: 'Статистика посещений',
+          body: 'Разрешить Google Analytics для статистики посещений? Счётчик загружается только после согласия.',
+          details: 'Подробнее',
+          decline: 'Отказаться',
+          allow: 'Разрешить',
+        }
+      : lang === 'he'
+        ? {
+            settings: 'פרטיות',
+            title: 'סטטיסטיקת ביקורים',
+            body: 'לאפשר Google Analytics למדידת ביקורים? המונה נטען רק לאחר הסכמה.',
+            details: 'פרטים נוספים',
+            decline: 'לסרב',
+            allow: 'לאפשר אנליטיקס',
+          }
+        : {
+            settings: 'Privacy settings',
+            title: 'Visit statistics',
+            body: 'Allow Google Analytics to measure visits? The tracker loads only after you agree.',
+            details: 'Details',
+            decline: 'Decline',
+            allow: 'Allow analytics',
+          };
   const ui = document.createElement('div');
-  ui.innerHTML = `<button type="button" data-consent-settings hidden class="kira-privacy-settings">${ru ? 'Приватность' : 'Privacy settings'}</button><aside class="kira-consent" data-consent-banner aria-labelledby="kira-consent-title" hidden><h2 id="kira-consent-title">${ru ? 'Статистика посещений' : 'Visit statistics'}</h2><p>${ru ? 'Разрешить Google Analytics для статистики посещений? Счётчик загружается только после согласия.' : 'Allow Google Analytics to measure visits? The tracker loads only after you agree.'} <a href="/privacy/">${ru ? 'Подробнее' : 'Details'}</a></p><div><button type="button" data-consent="denied">${ru ? 'Отказаться' : 'Decline'}</button><button type="button" data-consent="granted">${ru ? 'Разрешить' : 'Allow analytics'}</button></div></aside>`;
+  ui.innerHTML = `<button type="button" data-consent-settings hidden class="kira-privacy-settings">${labels.settings}</button><aside class="kira-consent" data-consent-banner aria-labelledby="kira-consent-title" hidden><h2 id="kira-consent-title">${labels.title}</h2><p>${labels.body} <a href="/privacy/">${labels.details}</a></p><div><button type="button" data-consent="denied">${labels.decline}</button><button type="button" data-consent="granted">${labels.allow}</button></div></aside>`;
   document.body.append(ui);
   const footer = document.querySelector('footer');
   const settings = ui.querySelector('[data-consent-settings]');

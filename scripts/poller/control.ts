@@ -89,6 +89,12 @@ import {
   type PluginTap,
   type PluginTapOutcome,
 } from "./plugin-proposal-tap.ts";
+import {
+  handlePolicyApprovalTap,
+  parsePolicyCallback,
+  type PolicyTapInput,
+  type PolicyTapOutcome,
+} from "./policy-approval-tap.ts";
 
 type ControlCallbackQuery = TelegramCallbackQuery & { data: string };
 type PendingFlow = {
@@ -143,6 +149,8 @@ export type ControlDeps = {
   resetPhaseImpl?: (chatKey: string) => ResetIntentPhase;
   // «Установить» на предложении плагина: забрать копию и запустить установщик.
   pluginTapImpl?: (tap: PluginTap) => Promise<PluginTapOutcome>;
+  // «Подтвердить / Отмена» на карточке Policy Gateway: решить судьбу действия в шлюзе.
+  policyTapImpl?: (tap: PolicyTapInput) => Promise<PolicyTapOutcome>;
   // «Я в курсе» под пунктом Watch: удалить сообщение с кнопкой; true — удалено.
   deleteImpl?: (chatId: number, messageId: number) => Promise<boolean>;
   // Правка нажатой кнопки в сообщении: true — кнопка помечена (или уже была).
@@ -627,6 +635,7 @@ const DEFAULT_CONTROL_IO: Omit<ControlIo, "cancelImpl"> = {
   resetPhaseImpl: (chatKey) => privateResetIntentPhase(chatKey),
   scheduleImpl: scheduleBridgeTask,
   pluginTapImpl: (tap) => handlePluginProposalTap(tap),
+  policyTapImpl: (tap) => handlePolicyApprovalTap(tap),
   deleteImpl: deleteGotItMessage,
   editTapImpl: editTappedMessage,
 };
@@ -706,7 +715,14 @@ type CallbackContext = {
   io: ControlIo;
 };
 type CallbackKind =
-  "update" | "wizard" | "menu" | "plugin" | "gotIt" | "passthrough" | "tap";
+  | "update"
+  | "wizard"
+  | "menu"
+  | "plugin"
+  | "policy"
+  | "gotIt"
+  | "passthrough"
+  | "tap";
 
 // Порядок важен: первое совпадение решает. Всё, что не совпало, — кнопка модели.
 const CALLBACK_KINDS: ReadonlyArray<
@@ -716,6 +732,7 @@ const CALLBACK_KINDS: ReadonlyArray<
   ["wizard", isWizardCallbackData],
   ["menu", (data) => data.startsWith("kira_menu:")],
   ["plugin", (data) => parseProposalCallback(data) !== null],
+  ["policy", (data) => parsePolicyCallback(data) !== null],
   ["gotIt", (data) => isGotItData(data, tr)],
   ["passthrough", isUnclaimedCallbackData],
 ];
@@ -724,6 +741,7 @@ const BRIDGE_CALLBACK_KINDS = new Set<CallbackKind>([
   "update",
   "wizard",
   "menu",
+  "policy",
 ]);
 
 const CALLBACK_HANDLERS: Record<
@@ -747,6 +765,7 @@ const CALLBACK_HANDLERS: Record<
       true,
     ),
   plugin: handlePluginTap,
+  policy: handlePolicyTap,
   gotIt: handleGotItTap,
   // Колбэк eve или незнакомый kira_*: не наш, решает путь сообщения.
   passthrough: () => Promise.resolve(UNCLAIMED),
@@ -834,6 +853,55 @@ async function handleOwnerPluginTap({ update, callback, io }: CallbackContext) {
   );
   if (outcome === "started")
     settleTap(io, update, callback, tapEdit(snapshot, callback).edit);
+  return true;
+}
+
+// «Подтвердить / Отмена» на карточке Policy Gateway: исполняется мостом вне хода LLM,
+// только для владельца из Allowlist в личном чате.
+async function handlePolicyTap({ update, callback, io }: CallbackContext) {
+  if (
+    !isTrustedSender(callback.from) ||
+    !isPrivateTelegramChat(callbackChat(callback))
+  ) {
+    await io.ackImpl(callback.id).catch(() => {});
+    log(
+      "policy approval tap ignored: not the owner in a private chat",
+      senderId(callback.from),
+    );
+    return true;
+  }
+  const parsed = parsePolicyCallback(callback.data);
+  if (!parsed) {
+    await io.ackImpl(callback.id).catch(() => {});
+    return true;
+  }
+  if (isRepeatTap(tapKey(callback), update.update_id)) {
+    await io.ackImpl(callback.id, alreadyChosenText()).catch(() => {});
+    return true;
+  }
+  await io.ackImpl(callback.id).catch(() => {});
+  const chatId = callbackChat(callback)?.id as number;
+  const messageId = callback.message?.message_id;
+  const originalText =
+    typeof callback.message?.text === "string"
+      ? callback.message.text
+      : undefined;
+  const outcome = await settleLogged(
+    io.policyTapImpl({
+      actionId: parsed.actionId,
+      decision: parsed.decision,
+      actorId: senderId(callback.from),
+      chatId,
+      messageId,
+      originalText,
+    }),
+    "policy approval tap error:",
+    "error",
+  );
+  if (outcome === "resolved" || outcome === "conflict") {
+    const key = tapKey(callback);
+    if (key) rememberTap(key, update.update_id);
+  }
   return true;
 }
 

@@ -1,0 +1,95 @@
+services:
+  # 1. Isolated Policy Gateway — sole owner of ./gateway-secrets (Gmail/gws OAuth,
+  #    Telethon userbot session, SSH keys, policy.json) and audit log.
+  kira-gateway:
+    image: kira-agent:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kira-gateway
+    restart: unless-stopped
+    environment:
+      KIRA_ROLE: gateway
+      POLICY_GATEWAY_HOST: 0.0.0.0
+      POLICY_GATEWAY_PORT: 8725
+      POLICY_AGENT_TOKEN: ${POLICY_AGENT_TOKEN:?Set POLICY_AGENT_TOKEN in .env}
+      POLICY_ADMIN_TOKEN: ${POLICY_ADMIN_TOKEN:?Set POLICY_ADMIN_TOKEN in .env}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_ALLOWED_USER_IDS: ${TELEGRAM_ALLOWED_USER_IDS:-}
+      GATEWAY_SECRETS_DIR: /gateway-secrets
+      GATEWAY_DATA_DIR: /gateway-data
+    volumes:
+      - ./gateway-secrets:/gateway-secrets
+      - ./gateway-data:/gateway-data
+
+  # 2. Kira Core (LLM + tools) — read-only root filesystem, NO POLICY_ADMIN_TOKEN,
+  #    NO ./gateway-secrets, NO raw .env file mounted.
+  kira-core:
+    image: kira-agent:latest
+    container_name: kira-core
+    restart: unless-stopped
+    depends_on:
+      kira-gateway:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    env_file:
+      - .env
+    environment:
+      KIRA_ROLE: core
+      KIRA_BIND_HOST: 0.0.0.0
+      KIRA_PORT: ${KIRA_PORT:-8723}
+      ASSISTANT_HOST: http://127.0.0.1:${KIRA_PORT:-8723}
+      ASSISTANT_VAULT_DIR: /app/vault
+      ASSISTANT_DATA_DIR: /app/data
+      KIRA_SAFE_MODE: "1"
+      KIRA_POLICY_GATEWAY: "1"
+      POLICY_GATEWAY_URL: http://kira-gateway:8725
+      POLICY_AGENT_TOKEN: ${POLICY_AGENT_TOKEN:?Set POLICY_AGENT_TOKEN in .env}
+      # Explicitly blanked so even if present in .env, kira-core never receives admin secrets:
+      POLICY_ADMIN_TOKEN: ""
+      GATEWAY_USERBOT_TOKEN: ""
+      TELEGRAM_WEBHOOK_SECRET_TOKEN: ${TELEGRAM_WEBHOOK_SECRET_TOKEN:?Set TELEGRAM_WEBHOOK_SECRET_TOKEN in .env}
+      ASSISTANT_BEARER: ${ASSISTANT_BEARER:?Set ASSISTANT_BEARER in .env}
+    volumes:
+      - ./vault:/app/vault
+      - ./data:/app/data
+      - kira-workflow:/app/.workflow-data
+      - kira-eve:/app/.eve
+      # Uncomment if using MODEL_PROVIDER=claude (Claude Pro/Max subscription via CLI):
+      # - ./claude-auth:/var/lib/kira/.claude
+
+  # 3. Deterministic Telegram Bridge (NO LLM, NO bash tool) — verifies owner user_id
+  #    on [✅ Подтвердить] / [❌ Отмена] button taps and resolves actions via POLICY_ADMIN_TOKEN.
+  kira-poller:
+    image: kira-agent:latest
+    container_name: kira-poller
+    restart: unless-stopped
+    depends_on:
+      kira-core:
+        condition: service_healthy
+      kira-gateway:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      KIRA_ROLE: poller
+      KIRA_PORT: ${KIRA_PORT:-8723}
+      ASSISTANT_HOST: http://kira-core:${KIRA_PORT:-8723}
+      ASSISTANT_DATA_DIR: /app/data
+      AGENT_LANGUAGE: ${AGENT_LANGUAGE:-ru}
+      ASSISTANT_TIMEZONE: ${ASSISTANT_TIMEZONE:-UTC}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?Set TELEGRAM_BOT_TOKEN in .env}
+      TELEGRAM_ALLOWED_USER_IDS: ${TELEGRAM_ALLOWED_USER_IDS:?Set TELEGRAM_ALLOWED_USER_IDS in .env}
+      TELEGRAM_WEBHOOK_SECRET_TOKEN: ${TELEGRAM_WEBHOOK_SECRET_TOKEN:?Set TELEGRAM_WEBHOOK_SECRET_TOKEN in .env}
+      ASSISTANT_BEARER: ${ASSISTANT_BEARER:?Set ASSISTANT_BEARER in .env}
+      POLICY_GATEWAY_URL: http://kira-gateway:8725
+      POLICY_ADMIN_TOKEN: ${POLICY_ADMIN_TOKEN:?Set POLICY_ADMIN_TOKEN in .env}
+    volumes:
+      - ./data:/app/data
+
+volumes:
+  kira-workflow:
+  kira-eve:

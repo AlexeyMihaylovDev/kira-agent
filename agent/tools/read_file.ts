@@ -15,6 +15,7 @@ import {
   injectionWarning,
 } from "../lib/telegram-gate-notice.ts";
 import { describeImage } from "../vision.ts";
+import { checkSafeFilePath } from "../lib/host-guard.ts";
 
 // Host-native чтение файла. Переопределяет встроенный read_file eve: читает реальный
 // файл на VPS через node:fs/promises (UTF-8). Картинку (по сигнатуре байтов) описывает
@@ -220,6 +221,8 @@ export default defineTool({
     let raw: string;
     try {
       const file = resolveVaultToolPath(path);
+      const guardErr = checkSafeFilePath(file, "read");
+      if (guardErr) return fail(path, guardErr);
       const handle = await open(file, "r");
       let head: Uint8Array;
       let size: number;

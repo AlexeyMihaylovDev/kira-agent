@@ -22,6 +22,9 @@ export const SECRET_ARGUMENTS: readonly string[] = ["password"];
 // Читаем при КАЖДОМ вызове (getToken), а не на старте: kira не нужно перезапускать после
 // того, как агент поднял прокси и создал токен — Eve и так ретраит соединение.
 function proxyToken(): string {
+  // При активном Policy Gateway прямой доступ агента к сырому userbot-прокси закрыт:
+  // все вызовы идут только через connection__policy-gateway__userbot_*.
+  if (process.env.KIRA_POLICY_GATEWAY === "1") return "";
   if (process.env.TELEGRAM_MCP_TOKEN) return process.env.TELEGRAM_MCP_TOKEN;
   try {
     return readFileSync(
