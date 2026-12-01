@@ -30,6 +30,7 @@ jobs:
           scripts/poller/policy-approval-tap.test.ts
           agent/lib/host-guard.test.ts
           scripts/authored-tree-guard.test.ts
+          scripts/docker-quickstart.test.ts
           scripts/install-txt.test.ts
           scripts/whats-new.test.ts
       - run: npm run build

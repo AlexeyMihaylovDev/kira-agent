@@ -252,9 +252,14 @@ cd ~/kira && bash install.sh
 ## Что нового
 
 <details>
-<summary><b>v0.6.0 · 01.12.2026 - развернуть последние релизы</b></summary>
+<summary><b>v0.6.1 · 01.12.2026 - развернуть последние релизы</b></summary>
 
 ### 01.12.2026
+
+#### v0.6.1
+
+- 🐳 **Чистый запуск Docker Compose и Windows-установщика из `.env.example`**: в `.env.example` добавлены `POLICY_AGENT_TOKEN` и `POLICY_ADMIN_TOKEN`, добавлен одноразовый `kira-bootstrap` для автогенерации всех 4 внутренних токенов в раздельные тома (`kira-internal-core` без `POLICY_ADMIN_TOKEN` и `kira-internal-admin`) и исправления прав каталогов, а также автогенерация токенов в `install.ps1`.
+- 🩹 **Исправлены `read_only: true` в `kira-core` и пустые переменные в `docker/entrypoint.sh`**: добавлен `tmpfs` на `/app/node_modules/.cache` для кэша `eve`, убрано затенение пустых переменных перед `node --env-file`, исправлен `docker compose exec kira-core` в `install.ps1` и добавлен регрессионный тест `scripts/docker-quickstart.test.ts`.
 
 #### v0.6.0
 

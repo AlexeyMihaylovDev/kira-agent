@@ -54,7 +54,7 @@ RUN chmod +x /app/bin/kira.mjs /app/docker/entrypoint.sh \
 # Non-root user with portable /var/lib/kira home and isolated mount points.
 RUN groupadd --gid 1001 kira \
   && useradd --uid 1001 --gid kira --home-dir /var/lib/kira --shell /bin/bash --create-home kira \
-  && mkdir -p /app/vault /app/data /app/.workflow-data /app/.eve /gateway-secrets /gateway-data /tmp/kira \
+  && mkdir -p /app/vault /app/data /app/.workflow-data /app/.eve /app/node_modules/.cache /app/.kira-internal/core /app/.kira-internal/admin /gateway-secrets /gateway-data /tmp/kira \
   && chown -R kira:kira /app /var/lib/kira /gateway-secrets /gateway-data /tmp/kira
 
 USER kira

@@ -6,7 +6,69 @@ cd "$APP_DIR"
 
 ROLE="${KIRA_ROLE:-all}"
 RUNTIME_ENV_FILE="${KIRA_ENV_FILE:-/tmp/kira/.runtime.env}"
+CORE_TOKENS_FILE="/app/.kira-internal/core/tokens.env"
+ADMIN_TOKENS_FILE="/app/.kira-internal/admin/tokens.env"
 mkdir -p /tmp/kira
+
+# ── Role: Bootstrap (one-shot init: fixes bind-mount ownership & generates internal tokens) ──
+if [ "$ROLE" = "bootstrap" ]; then
+  SECRETS_DIR="${GATEWAY_SECRETS_DIR:-/gateway-secrets}"
+  GW_DATA_DIR="${GATEWAY_DATA_DIR:-/gateway-data}"
+  mkdir -p "$SECRETS_DIR" "$GW_DATA_DIR" /app/vault /app/data /app/.kira-internal/core /app/.kira-internal/admin
+  if [ ! -f "$SECRETS_DIR/policy.json" ]; then
+    cp "$APP_DIR/services/policy-gateway/policy.default.json" "$SECRETS_DIR/policy.json"
+    chmod 600 "$SECRETS_DIR/policy.json" 2>/dev/null || true
+  fi
+  CORE_TOKENS_FILE="$CORE_TOKENS_FILE" ADMIN_TOKENS_FILE="$ADMIN_TOKENS_FILE" node --input-type=module -e '
+    import { randomBytes } from "node:crypto";
+    import { existsSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
+    import { parseEnv } from "node:util";
+
+    const coreFile = process.env.CORE_TOKENS_FILE;
+    const adminFile = process.env.ADMIN_TOKENS_FILE;
+    const prevAdmin = existsSync(adminFile) ? parseEnv(readFileSync(adminFile, "utf8")) : {};
+    const prevCore = existsSync(coreFile) ? parseEnv(readFileSync(coreFile, "utf8")) : {};
+
+    const pick = (key, gen) => {
+      const fromEnv = (process.env[key] || "").trim();
+      if (fromEnv) return fromEnv;
+      const fromSaved = (prevAdmin[key] || prevCore[key] || "").trim();
+      if (fromSaved) return fromSaved;
+      return gen();
+    };
+
+    const agentToken = pick("POLICY_AGENT_TOKEN", () => randomBytes(32).toString("hex"));
+    let adminToken = pick("POLICY_ADMIN_TOKEN", () => randomBytes(32).toString("hex"));
+    if (adminToken === agentToken) {
+      adminToken = randomBytes(32).toString("hex");
+    }
+    const webhookSecret = pick("TELEGRAM_WEBHOOK_SECRET_TOKEN", () => randomBytes(24).toString("hex"));
+    const bearer = pick("ASSISTANT_BEARER", () => randomBytes(32).toString("base64url"));
+
+    const coreLines = [
+      `POLICY_AGENT_TOKEN=${agentToken}`,
+      `TELEGRAM_WEBHOOK_SECRET_TOKEN=${webhookSecret}`,
+      `ASSISTANT_BEARER=${bearer}`,
+    ];
+    const adminLines = [
+      `POLICY_AGENT_TOKEN=${agentToken}`,
+      `POLICY_ADMIN_TOKEN=${adminToken}`,
+      `TELEGRAM_WEBHOOK_SECRET_TOKEN=${webhookSecret}`,
+      `ASSISTANT_BEARER=${bearer}`,
+    ];
+
+    writeFileSync(coreFile, `${coreLines.join("\n")}\n`, { mode: 0o600 });
+    chmodSync(coreFile, 0o600);
+    writeFileSync(adminFile, `${adminLines.join("\n")}\n`, { mode: 0o600 });
+    chmodSync(adminFile, 0o600);
+    console.log("[kira-bootstrap] Internal tokens and policy.json ready.");
+  '
+  if [ "$(id -u)" = "0" ]; then
+    chown -R 1001:1001 "$SECRETS_DIR" "$GW_DATA_DIR" /app/vault /app/data /app/.kira-internal/core /app/.kira-internal/admin 2>/dev/null || true
+    chmod 700 "$SECRETS_DIR" "$GW_DATA_DIR" 2>/dev/null || true
+  fi
+  exit 0
+fi
 
 # ── Role: Policy Gateway (owns /gateway-secrets & /gateway-data, no LLM) ────
 if [ "$ROLE" = "gateway" ]; then
@@ -16,6 +78,12 @@ if [ "$ROLE" = "gateway" ]; then
   if [ ! -f "$SECRETS_DIR/policy.json" ]; then
     cp "$APP_DIR/services/policy-gateway/policy.default.json" "$SECRETS_DIR/policy.json"
     chmod 600 "$SECRETS_DIR/policy.json" 2>/dev/null || true
+  fi
+  if [ -f "$ADMIN_TOKENS_FILE" ]; then
+    set -a
+    # shellcheck disable=SC1090
+    . "$ADMIN_TOKENS_FILE"
+    set +a
   fi
   export POLICY_GATEWAY_HOST="${POLICY_GATEWAY_HOST:-0.0.0.0}"
   export POLICY_GATEWAY_PORT="${POLICY_GATEWAY_PORT:-8725}"
@@ -31,16 +99,25 @@ if [ -f "$APP_DIR/.env" ]; then
   SOURCE_ENV="$APP_DIR/.env"
 fi
 
-SOURCE_ENV="$SOURCE_ENV" RUNTIME_ENV_FILE="$RUNTIME_ENV_FILE" ROLE="$ROLE" node --input-type=module -e '
+TOKENS_FILE=""
+if [ "$ROLE" = "core" ] && [ -f "$CORE_TOKENS_FILE" ]; then
+  TOKENS_FILE="$CORE_TOKENS_FILE"
+elif [ "$ROLE" = "poller" ] && [ -f "$ADMIN_TOKENS_FILE" ]; then
+  TOKENS_FILE="$ADMIN_TOKENS_FILE"
+fi
+
+SOURCE_ENV="$SOURCE_ENV" TOKENS_FILE="$TOKENS_FILE" RUNTIME_ENV_FILE="$RUNTIME_ENV_FILE" ROLE="$ROLE" node --input-type=module -e '
   import { randomBytes } from "node:crypto";
   import { existsSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
   import { parseEnv } from "node:util";
 
   const role = process.env.ROLE || "all";
   const src = process.env.SOURCE_ENV || "";
+  const tokensFile = process.env.TOKENS_FILE || "";
   const outPath = process.env.RUNTIME_ENV_FILE;
   const fromFile = src && existsSync(src) ? parseEnv(readFileSync(src, "utf8")) : {};
-  const merged = { ...fromFile };
+  const fromTokens = tokensFile && existsSync(tokensFile) ? parseEnv(readFileSync(tokensFile, "utf8")) : {};
+  const merged = { ...fromFile, ...fromTokens };
 
   const allowedKeys = [
     "AGENT_LANGUAGE",
@@ -64,7 +141,8 @@ SOURCE_ENV="$SOURCE_ENV" RUNTIME_ENV_FILE="$RUNTIME_ENV_FILE" ROLE="$ROLE" node 
   ];
 
   for (const k of allowedKeys) {
-    if (process.env[k] !== undefined) merged[k] = process.env[k];
+    const val = process.env[k];
+    if (val !== undefined && val !== "") merged[k] = val;
   }
 
   // Zero-Trust isolation: core NEVER gets POLICY_ADMIN_TOKEN
@@ -92,6 +170,18 @@ SOURCE_ENV="$SOURCE_ENV" RUNTIME_ENV_FILE="$RUNTIME_ENV_FILE" ROLE="$ROLE" node 
   writeFileSync(outPath, `${lines.join("\n")}\n`, { mode: 0o600 });
   chmodSync(outPath, 0o600);
 '
+
+# Node's --env-file skips keys already present in process.env (even empty "").
+# Unset empty managed vars so values materialized in $RUNTIME_ENV_FILE (including
+# auto-generated internal tokens) actually take effect in core and poller.
+for _k in \
+  POLICY_AGENT_TOKEN POLICY_ADMIN_TOKEN TELEGRAM_WEBHOOK_SECRET_TOKEN ASSISTANT_BEARER \
+  AGENT_LANGUAGE ASSISTANT_TIMEZONE KIRA_PORT ASSISTANT_HOST KIRA_PLUGIN_STATS \
+  ASSISTANT_VAULT_DIR ASSISTANT_DATA_DIR; do
+  if [ -z "${!_k:-}" ]; then
+    unset "$_k"
+  fi
+done
 
 KIRA_PORT="$(node --env-file="$RUNTIME_ENV_FILE" -p 'process.env.KIRA_PORT || "8723"')"
 ASSISTANT_TIMEZONE="$(node --env-file="$RUNTIME_ENV_FILE" -p 'process.env.ASSISTANT_TIMEZONE || "UTC"')"

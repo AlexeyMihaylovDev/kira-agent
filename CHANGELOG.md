@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-01
+
+- 🐳 **Чистый старт Docker Compose и Windows-установщика из `.env.example` без ручной генерации токенов**: в `.env.example` добавлены `POLICY_AGENT_TOKEN` и `POLICY_ADMIN_TOKEN`; в `docker-compose.yml` добавлен одноразовый сервис `kira-bootstrap`, который автоматически генерирует 4 раздельных внутренних секрета в изолированные тома (`kira-internal-core` для `kira-core` без `POLICY_ADMIN_TOKEN` и `kira-internal-admin` для `kira-gateway`/`kira-poller`) и исправляет права bind-mount каталогов для non-root контейнеров (`uid 1001`). Clean Docker quickstart (`cp .env.example .env && docker compose up -d`) and `install.ps1` now auto-generate all internal Policy Gateway and webhook tokens without breaking Zero-Trust isolation.
+- 🩹 **Read-only `kira-core` и передача токенов в `node --env-file`**: добавлен `tmpfs` на `/app/node_modules/.cache` для кэша компиляции `eve` при `read_only: true`, снятие пустых переменных окружения перед `--env-file` в `docker/entrypoint.sh`, и автогенерация токенов + исправление `docker compose exec kira-core` в `install.ps1` с регрессионным тестом `scripts/docker-quickstart.test.ts`. Fixed `EROFS` in read-only `kira-core`, empty env shadowing in `docker/entrypoint.sh`, and `install.ps1` token bootstrap with regression coverage.
+
 ## [0.6.0] - 2026-12-01
 
 - 🛡️ **Zero-Trust Policy Gateway (23 защищённых MCP-инструмента)**: изолированный шлюз `services/policy-gateway` для Gmail, Google Календаря, Drive, Telegram Userbot и контролируемых Shell/SSH-команд. Безвозвратное удаление заблокировано (`deny`), перемещение в Корзину (`gmail_trash`) ограничено лимитами (`10/раз`, `40/час`) с защитой `STARRED`/`IMPORTANT`/`protectedSenders`, а отправка писем/сообщений/SSH замораживается с SHA-256 контролем и подтверждается кнопками `[✅ Подтвердить]` / `[❌ Отмена]` в Telegram напрямую мостом `kira-poller` мимо LLM. Isolated Zero-Trust MCP Policy Gateway with out-of-band Telegram HITL approval buttons, Gmail trash rate limits & protected-label guards, and redacted `audit.jsonl` logging.

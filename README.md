@@ -315,9 +315,14 @@ irm https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.
 </div>
 
 <details>
-<summary><b>v0.6.0 · 01.12.2026 — פירוט הגרסאות האחרונות</b></summary>
+<summary><b>v0.6.1 · 01.12.2026 — פירוט הגרסאות האחרונות</b></summary>
 
 ### 01.12.2026
+
+#### v0.6.1
+
+- 🐳 **הפעלה נקייה ב-Docker Compose וב-Windows ישירות מ-`.env.example`**: נוספו `POLICY_AGENT_TOKEN` ו-`POLICY_ADMIN_TOKEN` ל-`.env.example`, שירות `kira-bootstrap` חד-פעמי שמייצר אוטומטית את 4 הטוקנים הפנימיים בשני כרכים מבודדים (`kira-internal-core` ללא `POLICY_ADMIN_TOKEN` ו-`kira-internal-admin`) ומסדר הרשאות לתיקיות ה-bind-mount, וייצור אוטומטי מלא ב-`install.ps1`.
+- 🩹 **תיקון `read_only: true` ב-`kira-core` והעברת משתנים ריקים ב-`docker/entrypoint.sh`**: נוסף `tmpfs` עבור `/app/node_modules/.cache`, נוקה צל של משתני סביבה ריקים לפני `node --env-file`, ותוקנה הפקודה `docker compose exec kira-core` ב-`install.ps1` יחד עם בדיקת רגרסיה `scripts/docker-quickstart.test.ts`.
 
 #### v0.6.0
 

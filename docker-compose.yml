@@ -1,19 +1,45 @@
 services:
-  # 1. Isolated Policy Gateway — sole owner of ./gateway-secrets (Gmail/gws OAuth,
-  #    Telethon userbot session, SSH keys, policy.json) and audit log.
-  kira-gateway:
+  # 0. One-shot bootstrap — auto-generates distinct internal secrets on first start
+  #    (if not explicitly set in .env) into two isolated volumes:
+  #    - kira-internal-core  (POLICY_AGENT_TOKEN, ASSISTANT_BEARER, TELEGRAM_WEBHOOK_SECRET_TOKEN)
+  #    - kira-internal-admin (+ POLICY_ADMIN_TOKEN; NEVER mounted into kira-core)
+  kira-bootstrap:
     image: kira-agent:latest
     build:
       context: .
       dockerfile: Dockerfile
+    container_name: kira-bootstrap
+    user: "0:0"
+    restart: "no"
+    env_file:
+      - .env
+    environment:
+      KIRA_ROLE: bootstrap
+      GATEWAY_SECRETS_DIR: /gateway-secrets
+      GATEWAY_DATA_DIR: /gateway-data
+    volumes:
+      - ./vault:/app/vault
+      - ./data:/app/data
+      - ./gateway-secrets:/gateway-secrets
+      - ./gateway-data:/gateway-data
+      - kira-internal-core:/app/.kira-internal/core
+      - kira-internal-admin:/app/.kira-internal/admin
+
+  # 1. Isolated Policy Gateway — sole owner of ./gateway-secrets (Gmail/gws OAuth,
+  #    Telethon userbot session, SSH keys, policy.json) and audit log.
+  kira-gateway:
+    image: kira-agent:latest
     container_name: kira-gateway
     restart: unless-stopped
+    depends_on:
+      kira-bootstrap:
+        condition: service_completed_successfully
     environment:
       KIRA_ROLE: gateway
       POLICY_GATEWAY_HOST: 0.0.0.0
       POLICY_GATEWAY_PORT: 8725
-      POLICY_AGENT_TOKEN: ${POLICY_AGENT_TOKEN:?Set POLICY_AGENT_TOKEN in .env}
-      POLICY_ADMIN_TOKEN: ${POLICY_ADMIN_TOKEN:?Set POLICY_ADMIN_TOKEN in .env}
+      POLICY_AGENT_TOKEN: ${POLICY_AGENT_TOKEN:-}
+      POLICY_ADMIN_TOKEN: ${POLICY_ADMIN_TOKEN:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_ALLOWED_USER_IDS: ${TELEGRAM_ALLOWED_USER_IDS:-}
       GATEWAY_SECRETS_DIR: /gateway-secrets
@@ -21,19 +47,23 @@ services:
     volumes:
       - ./gateway-secrets:/gateway-secrets
       - ./gateway-data:/gateway-data
+      - kira-internal-admin:/app/.kira-internal/admin:ro
 
   # 2. Kira Core (LLM + tools) — read-only root filesystem, NO POLICY_ADMIN_TOKEN,
-  #    NO ./gateway-secrets, NO raw .env file mounted.
+  #    NO ./gateway-secrets, NO admin token volume, NO raw .env file mounted.
   kira-core:
     image: kira-agent:latest
     container_name: kira-core
     restart: unless-stopped
     depends_on:
+      kira-bootstrap:
+        condition: service_completed_successfully
       kira-gateway:
         condition: service_healthy
     read_only: true
     tmpfs:
       - /tmp
+      - /app/node_modules/.cache:uid=1001,gid=1001
     env_file:
       - .env
     environment:
@@ -46,17 +76,18 @@ services:
       KIRA_SAFE_MODE: "1"
       KIRA_POLICY_GATEWAY: "1"
       POLICY_GATEWAY_URL: http://kira-gateway:8725
-      POLICY_AGENT_TOKEN: ${POLICY_AGENT_TOKEN:?Set POLICY_AGENT_TOKEN in .env}
-      # Explicitly blanked so even if present in .env, kira-core never receives admin secrets:
+      POLICY_AGENT_TOKEN: ${POLICY_AGENT_TOKEN:-}
+      # Explicitly blanked so even if set in .env, kira-core never receives admin secrets:
       POLICY_ADMIN_TOKEN: ""
       GATEWAY_USERBOT_TOKEN: ""
-      TELEGRAM_WEBHOOK_SECRET_TOKEN: ${TELEGRAM_WEBHOOK_SECRET_TOKEN:?Set TELEGRAM_WEBHOOK_SECRET_TOKEN in .env}
-      ASSISTANT_BEARER: ${ASSISTANT_BEARER:?Set ASSISTANT_BEARER in .env}
+      TELEGRAM_WEBHOOK_SECRET_TOKEN: ${TELEGRAM_WEBHOOK_SECRET_TOKEN:-}
+      ASSISTANT_BEARER: ${ASSISTANT_BEARER:-}
     volumes:
       - ./vault:/app/vault
       - ./data:/app/data
       - kira-workflow:/app/.workflow-data
       - kira-eve:/app/.eve
+      - kira-internal-core:/app/.kira-internal/core:ro
       # Uncomment if using MODEL_PROVIDER=claude (Claude Pro/Max subscription via CLI):
       # - ./claude-auth:/var/lib/kira/.claude
 
@@ -67,6 +98,8 @@ services:
     container_name: kira-poller
     restart: unless-stopped
     depends_on:
+      kira-bootstrap:
+        condition: service_completed_successfully
       kira-core:
         condition: service_healthy
       kira-gateway:
@@ -82,14 +115,17 @@ services:
       AGENT_LANGUAGE: ${AGENT_LANGUAGE:-ru}
       ASSISTANT_TIMEZONE: ${ASSISTANT_TIMEZONE:-UTC}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?Set TELEGRAM_BOT_TOKEN in .env}
-      TELEGRAM_ALLOWED_USER_IDS: ${TELEGRAM_ALLOWED_USER_IDS:?Set TELEGRAM_ALLOWED_USER_IDS in .env}
-      TELEGRAM_WEBHOOK_SECRET_TOKEN: ${TELEGRAM_WEBHOOK_SECRET_TOKEN:?Set TELEGRAM_WEBHOOK_SECRET_TOKEN in .env}
-      ASSISTANT_BEARER: ${ASSISTANT_BEARER:?Set ASSISTANT_BEARER in .env}
+      TELEGRAM_ALLOWED_USER_IDS: ${TELEGRAM_ALLOWED_USER_IDS:-}
+      TELEGRAM_WEBHOOK_SECRET_TOKEN: ${TELEGRAM_WEBHOOK_SECRET_TOKEN:-}
+      ASSISTANT_BEARER: ${ASSISTANT_BEARER:-}
       POLICY_GATEWAY_URL: http://kira-gateway:8725
-      POLICY_ADMIN_TOKEN: ${POLICY_ADMIN_TOKEN:?Set POLICY_ADMIN_TOKEN in .env}
+      POLICY_ADMIN_TOKEN: ${POLICY_ADMIN_TOKEN:-}
     volumes:
       - ./data:/app/data
+      - kira-internal-admin:/app/.kira-internal/admin:ro
 
 volumes:
   kira-workflow:
   kira-eve:
+  kira-internal-core:
+  kira-internal-admin:
