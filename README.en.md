@@ -74,15 +74,41 @@ Full architecture: [docs/memory.md](docs/memory.md).
 
 ## Security & Zero-Trust Policy Gateway
 
-<img src="assets/kira-security-gate.webp" alt="Kira security gate and Zero-Trust Policy Gateway" width="100%">
+```mermaid
+flowchart LR
+  subgraph Core["kira-core (LLM, read-only rootfs)"]
+    LLM["Kira Agent + LLM"] --> Guard["host-guard (bash + file tools)"]
+    LLM --> MCP["MCP Client (POLICY_AGENT_TOKEN)"]
+  end
 
-Kira enforces **Zero Trust toward the LLM itself** via `services/policy-gateway`:
+  subgraph Gateway["kira-gateway (Isolated Policy Engine)"]
+    Engine["Policy Engine (policy.json + Rate Limiter)"]
+    Pending["Pending Store (SHA-256 + TTL 10m)"]
+    Audit["Audit Log (audit.jsonl)"]
+    Secrets["Isolated Secrets (gws OAuth, Userbot, SSH)"]
+    MCP -->|"POST /mcp"| Engine
+    Engine --> Audit
+    Engine -->|"ALLOW / LIMITS"| Secrets
+    Engine -->|"REQUIRE_APPROVAL"| Pending
+  end
 
-1. **Credential Isolation:** Google OAuth (`gws`), Telethon userbot sessions, SSH keys and `POLICY_ADMIN_TOKEN` live inside the isolated `kira-gateway` service — never inside the LLM container.
-2. **Deterministic Policy Engine (`policy.json`):**
-   - **Safe Gmail cleanup:** permanent `delete` is unconditionally `DENY`. Moving spam to Trash (`gmail_trash`, 30-day recovery) is rate-limited (`maxPerBurst: 10`, `maxPerHour: 40`) and blocks `STARRED`, `IMPORTANT` and `protectedSenders`.
-   - **Out-of-band Telegram Approval Buttons (`REQUIRE_APPROVAL`):** outbound emails (`gmail_send`), personal Telegram sends (`userbot_send_message`), Drive sharing and SSH commands freeze in the gateway and send an approval card with **`[✅ Approve]` / `[❌ Cancel]`** buttons to Telegram. Taps are intercepted directly by `kira-poller` **outside the LLM** and execute the exact SHA-256-verified payload you saw.
-3. **`host-guard` & Inbound/Outbound Gates:** `bash` and file tools block `.env`/secret reads and self-code modification (`read_only: true` in Docker), untrusted inputs pass prompt-injection sanitization, and all outbound replies pass secret redaction. Details: [docs/security.md](docs/security.md).
+  subgraph Poller["kira-poller (Deterministic Telegram Bridge, NO LLM)"]
+    Bridge["control.ts (Owner ID check)"]
+  end
+
+  Pending -->|"Approval card ✅ / ❌"| TG["Telegram"]
+  TG -->|"callback_query (pgw:ok / pgw:no)"| Bridge
+  Bridge -->|"POST /admin/v1/resolve (POLICY_ADMIN_TOKEN)"| Pending
+  Pending -->|"Execute immutable payload"| Secrets
+```
+
+Kira enforces **Zero Trust toward the LLM itself** via `services/policy-gateway` (23 policy-enforced MCP tools across Gmail, Calendar, Drive, Telegram Userbot and Shell/SSH):
+
+1. **Credential Isolation (3-container Docker Compose):** `kira-gateway` is the sole owner of `./gateway-secrets` (Google OAuth, Telethon session, SSH keys, `policy.json`). `kira-core` runs with `read_only: true`, `KIRA_SAFE_MODE=1`, and zero access to `POLICY_ADMIN_TOKEN` or `./gateway-secrets`.
+2. **Deterministic Policy Engine (`gateway-secrets/policy.json`):**
+   - **Safe Gmail cleanup:** permanent `delete` is unconditionally `deny`. Moving spam to Trash (`gmail_trash`, 30-day recovery) is rate-limited (`maxPerBurst: 10`, `maxPerHour: 40`) and automatically blocks `STARRED`, `IMPORTANT` and `protectedSenders`.
+   - **Out-of-band Telegram Approval Buttons (`require_approval`):** outbound emails (`gmail_send` / `gmail_reply`), personal Telegram sends (`userbot_send_message`), Drive sharing and SSH commands freeze in `pending-actions.json` (SHA-256 verified, 10m TTL) and send an approval card with **`[✅ Approve]` / `[❌ Cancel]`** buttons to Telegram. Taps are intercepted directly by `kira-poller` **outside the LLM**.
+3. **`host-guard` & Inbound/Outbound Gates:** `bash`, `read_file`, `write_file`, `grep` and `glob` block `.env`/secret reads and self-code modification; untrusted inputs pass prompt-injection sanitization, and all outbound replies pass secret redaction. Local management: `./kira-ctl.sh start|stop|status|gateway audit`. Details: [docs/security.md](docs/security.md).
 
 ## Install
 

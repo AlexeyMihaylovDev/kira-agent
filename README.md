@@ -21,7 +21,7 @@
 [![Zero-Trust Gateway](https://img.shields.io/badge/security-Zero--Trust_Policy_Gateway-08451e)](services/policy-gateway)
 [![Node 24](https://img.shields.io/badge/node->=24-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 
-[אתר](https://kira-agent.com/he/) · [תרחישים](#מה-קירה-עושה-בשבילכם) · [זיכרון](#עץ-הזיכרון) · [אבטחה ו-Policy Gateway](#אבטחה-ו-zero-trust-policy-gateway) · [התקנה](#התקנה-linux--macos--docker--windows) · [מודלים](#מודלים-ומחיר) · [תיעוד](#תיעוד)
+[אתר](https://kira-agent.com/he/) · [תרחישים](#מה-קירה-עושה-בשבילכם) · [ארכיטקטורה](#ארכיטקטורת-zero-trust-ו-policy-gateway) · [הגדרות אבטחה](#הגדרת-מדיניות-האבטחה-gateway-secretspolicyjson) · [זיכרון](#עץ-הזיכרון) · [התקנה](#התקנה-linux--macos--docker--windows) · [מודלים](#מודלים-ומחיר) · [תיעוד](#תיעוד)
 
 </div>
 
@@ -105,21 +105,103 @@ irm https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.
 
 ---
 
-## אבטחה ו-Zero-Trust Policy Gateway
+## ארכיטקטורת Zero-Trust ו-Policy Gateway
 
 </div>
 
-<img src="assets/kira-security-gate.webp" alt="שער האבטחה של קירה: סינון קלט, בידוד מפתחות ואישור פעולות רגישות בכפתור בטלגרם" width="100%">
+```mermaid
+flowchart LR
+  subgraph Core["kira-core · אזור LLM (read-only)"]
+    LLM["Kira Agent + LLM"]
+    Guard["host-guard (bash + file tools)"]
+    MCP["MCP Client (POLICY_AGENT_TOKEN)"]
+    LLM --> Guard
+    LLM --> MCP
+  end
+
+  subgraph Gateway["kira-gateway · שער מדיניות מבודד"]
+    Engine["Policy Engine (policy.json + Rate Limiter)"]
+    Pending["Pending Store (SHA-256 + TTL 10m)"]
+    Audit["Audit Log (audit.jsonl)"]
+    Secrets["Isolated Secrets (gws OAuth, Userbot, SSH)"]
+    MCP -->|"MCP /mcp"| Engine
+    Engine --> Audit
+    Engine -->|"ALLOW / LIMITS"| Secrets
+    Engine -->|"REQUIRE_APPROVAL"| Pending
+  end
+
+  subgraph Poller["kira-poller · גשר Telegram ללא LLM"]
+    Bridge["control.ts (Owner ID check)"]
+  end
+
+  Pending -->|"כרטיס אישור ✅ / ❌"| TG["Telegram"]
+  TG -->|"callback_query (pgw:ok / pgw:no)"| Bridge
+  Bridge -->|"POST /admin/v1/resolve (POLICY_ADMIN_TOKEN)"| Pending
+  Pending -->|"ביצוע payload חתום"| Secrets
+  Secrets --> Gmail["Gmail / Calendar / Drive"]
+  Secrets --> Userbot["Personal Telegram (Telethon)"]
+  Secrets --> SSH["Controlled Shell / SSH"]
+```
 
 <div dir="rtl">
 
-קירה בנויה בגישת **Zero Trust כלפי ה-LLM עצמו** — ההגנה חיה בקוד דטרמיניסטי מחוץ למודל, כך שגם הזיה של המודל או מתקפת Prompt Injection בתוך מייל/אתר לא יכולות למחוק מידע או לשלוח הודעות בשמכם ללא רשות:
+קירה בנויה בגישת **Zero Trust כלפי ה-LLM עצמו** — ההגנה חיה בקוד דטרמיניסטי מחוץ למודל, כך שגם הזיה של המודל או מתקפת Prompt Injection בתוך מייל/אתר לא יכולות למחוק מידע, לשנות את קוד ההגנה או לשלוח הודעות בשמכם ללא לחיצה מפורשת:
 
-1. **בידוד מפתחות מלא (`kira-gateway`):** אסימוני OAuth של Google (`gws`), סשן ה-Telegram האישי, מפתחות ה-SSH ואסימון הניהול (`POLICY_ADMIN_TOKEN`) מוחזקים בשירות נפרד ואינם נגישים לתהליך ה-LLM.
-2. **מנוע חוקים קשיח (`policy.json`):**
-   - **ניקוי זבל בטוח ב-Gmail:** מחיקה לצמיתות (`delete`) חסומה לחלוטין (`DENY`). העברה לאשפה (`gmail_trash`, ניתן לשחזור 30 יום) מוגבלת בקוד (עד 10 מיילים בפעימה / 40 בשעה) וחוסמת אוטומטית מיילים מסומנים בכוכב (`STARRED`), `IMPORTANT` או שולחים מוגנים (`protectedSenders`).
-   - **אישור אנושי בכפתור (`REQUIRE_APPROVAL`):** שליחת מייל (`gmail_send`), שליחת הודעה מהחשבון האישי (`userbot_send_message`), שיתוף קבצים ב-Drive ופקודות SSH מוקפאים בשער ושולחים אליכם ל-Telegram כרטיס עם התוכן המדויק וכפתורי **`[✅ אישור]` / `[❌ ביטול]`**. הלחיצה נקלטת ישירות ב-Poller **מחוץ ל-LLM** ומבצעת אך ורק את הבקשה החתומה שאישרתם.
-3. **חומת `host-guard` וסינון דו-כיווני:** כלי ה-`bash` והקבצים חוסמים קריאה של `.env` וסודות או שינוי של קוד ההגנה (`read_only: true` ב-Docker), כל תוכן זר עובר סינון Prompt Injection בכניסה, וכל פלט עובר השחרת סודות ביציאה.
+| רכיב (Docker / מקומי) | תפקיד                                                              | גישה לסודות                                                                                                   |
+| --------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| **`kira-core`**       | ליבת הסוכן, הזיכרון וה-LLM (`read_only: true`, `KIRA_SAFE_MODE=1`) | מחזיק **רק** ב-`POLICY_AGENT_TOKEN`. ללא `POLICY_ADMIN_TOKEN`, ללא `gateway-secrets/` וללא הרשאת כתיבה לקוד   |
+| **`kira-gateway`**    | שרת MCP ומנוע חוקים (`services/policy-gateway`, 23 כלים מוגנים)    | הבעלים הבלעדי של `gateway-secrets/` (`gws` OAuth, סשן Userbot, מפתחות SSH, `policy.json`) ויומן `audit.jsonl` |
+| **`kira-poller`**     | גשר Long-Polling דטרמיניסטי מול Telegram (**ללא LLM וללא `bash`**) | מאמת `TELEGRAM_ALLOWED_USER_IDS` בצ׳אט פרטי ומאשר פעולות מול השער דרך `POLICY_ADMIN_TOKEN`                    |
+
+### 4 שכבות ההגנה שעובדות בזמן אמת
+
+1. **בידוד מפתחות מלא:** ל-LLM אין גישה פיזית לאסימוני Gmail, לסשן ה-Telethon או למפתחות SSH — גם פקודת `bash` ישירה נחסמת ע״י `host-guard`.
+2. **ניקוי זבל בטוח ב-Gmail:** מחיקה לצמיתות (`gmail_delete_forever`) חסומה תמיד (`deny`). העברה לאשפה (`gmail_trash`, שחזור 30 יום) מוגבלת בקוד ל-**10 מיילים בפעימה / 40 בשעה** וחוסמת אוטומטית מיילים עם `STARRED`, `IMPORTANT` או שולחים מ-`protectedSenders`, עם דיווח שקט בצ׳אט.
+3. **אישור אנושי בכפתור מחוץ ל-LLM:** שליחת מייל (`gmail_send` / `gmail_reply`), שליחה מהחשבון האישי (`userbot_send_message`), שיתוף ב-Drive ופקודות SSH מוקפאים ב-`pending-actions.json` עם חתימת SHA-256 ושולחים כרטיס עם **`[✅ אישור]` / `[❌ ביטול]`** ל-Telegram. הלחיצה מתבצעת ישירות ב-`kira-poller` ולא עוברת דרך ה-LLM.
+4. **חומת `host-guard` + סינון דו-כיווני:** כלי `bash`, `read_file`, `write_file`, `grep` ו-`glob` חוסמים קריאת `.env` / `gateway-secrets/` ושינוי קוד המערכת; קלט זר עובר סינון Prompt Injection בכניסה (`sanitizeInbound`), וכל פלט עובר השחרת סודות ביציאה (`scanOutbound`).
+
+## הגדרת מדיניות האבטחה (`gateway-secrets/policy.json`)
+
+בהפעלה הראשונה נוצר אוטומטית הקובץ `gateway-secrets/policy.json` (הרשאות `0600`) מתוך [`services/policy-gateway/policy.default.json`](services/policy-gateway/policy.default.json). אפשר להתאים בו לימיטים, כתובות מוגנות ופקודות קריאה בטוחות:
+
+</div>
+
+```json
+{
+  "version": 1,
+  "approvalTtlSeconds": 600,
+  "gmail": {
+    "trash": {
+      "mode": "allow_with_limits",
+      "maxPerBurst": 10,
+      "maxPerHour": 40,
+      "forbidLabels": ["STARRED", "IMPORTANT"],
+      "protectedSenders": ["@bank.co.il", "boss@company.com"]
+    },
+    "createDraft": { "mode": "allow" },
+    "send": { "mode": "require_approval", "trustedRecipients": [] },
+    "reply": { "mode": "require_approval", "trustedRecipients": [] },
+    "deleteForever": { "mode": "deny" }
+  },
+  "userbot": {
+    "listDialogs": { "mode": "allow" },
+    "sendMessage": { "mode": "require_approval" },
+    "deleteMessages": { "mode": "deny" }
+  },
+  "shell": {
+    "safeReadPrefixes": [
+      "uptime",
+      "df -h",
+      "free -m",
+      "docker ps",
+      "systemctl status"
+    ],
+    "sshDefaultMode": "require_approval"
+  }
+}
+```
+
+<div dir="rtl">
 
 > [!WARNING]
 > חיבור חשבון Telegram אישי (Userbot) הוא אופציונלי לחלוטין ובאחריות המשתמש בהתאם לתנאי השימוש של Telegram. השרת כולל מנגנון Anti-Ban קשיח (FloodWait + השהיות אקראיות + Circuit Breaker) ואכיפת אישור בכפתור לפני כל שליחה. פרטים: [docs/userbot.md](docs/userbot.md) ו-[docs/security.md](docs/security.md).
@@ -233,7 +315,15 @@ irm https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.
 </div>
 
 <details>
-<summary><b>v0.5.15 · 26.11.2026 — פירוט הגרסאות האחרונות</b></summary>
+<summary><b>v0.6.0 · 01.12.2026 — פירוט הגרסאות האחרונות</b></summary>
+
+### 01.12.2026
+
+#### v0.6.0
+
+- 🛡️ **Zero-Trust Policy Gateway (23 כלי MCP מוגנים)**: שער אבטחה מבודד ל-Gmail, יומן, Drive, Telegram Userbot ופקודות Shell/SSH עם אישור בכפתורי `[✅ אישור]` / `[❌ ביטול]` ב-Telegram מחוץ ל-LLM, בידוד סודות מלא ויומן ביקורת `audit.jsonl`.
+- 🧱 **חומת `host-guard` ו-3 קונטיינרים ב-Docker Compose**: הפרדה מלאה בין `kira-gateway`, `kira-core` (`read_only: true`, ללא `POLICY_ADMIN_TOKEN`) ו-`kira-poller`, וחסימת קריאת `.env` / שינוי קוד מתוך כלי הסוכן.
+- 🌍 **תמיכה מלאה ב-Linux, macOS, Docker ו-Windows + אתר בעברית (RTL)**: נוסף סקריפט התקנה `install.ps1` ל-Windows, סקריפט שליטה מקומי `kira-ctl.sh`, ודף נחיתה מלא בעברית (`/he/`) לצד אנגלית ורוסית.
 
 ### 26.11.2026
 

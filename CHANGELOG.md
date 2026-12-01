@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-01
+
+- 🛡️ **Zero-Trust Policy Gateway (23 защищённых MCP-инструмента)**: изолированный шлюз `services/policy-gateway` для Gmail, Google Календаря, Drive, Telegram Userbot и контролируемых Shell/SSH-команд. Безвозвратное удаление заблокировано (`deny`), перемещение в Корзину (`gmail_trash`) ограничено лимитами (`10/раз`, `40/час`) с защитой `STARRED`/`IMPORTANT`/`protectedSenders`, а отправка писем/сообщений/SSH замораживается с SHA-256 контролем и подтверждается кнопками `[✅ Подтвердить]` / `[❌ Отмена]` в Telegram напрямую мостом `kira-poller` мимо LLM. Isolated Zero-Trust MCP Policy Gateway with out-of-band Telegram HITL approval buttons, Gmail trash rate limits & protected-label guards, and redacted `audit.jsonl` logging.
+- 🧱 **Барьер `host-guard` и 3-контейнерная изоляция в Docker Compose**: разделение `kira-gateway`, `kira-core` (`read_only: true`, без `POLICY_ADMIN_TOKEN` и `gateway-secrets/`) и `kira-poller` (без LLM); `bash`, `read_file`, `write_file`, `grep` и `glob` блокируют чтение `.env`/секретов, правку собственного кода и прямой обход шлюза через `gws`/`ssh`. Deterministic `host-guard` and 3-role Docker Compose isolation.
+- 🌍 **Кроссплатформенная установка (Linux, macOS, Docker, Windows) и релиз на иврите (RTL)**: добавлен PowerShell-установщик `install.ps1`, скрипт управления `kira-ctl.sh`, полноценный RTL-лендинг `/he/` и публичный `README.md` на иврите (плюс `README.en.md` и `README.ru.md`). Cross-platform Linux/macOS/Docker/Windows support, Hebrew RTL landing page, and redesigned brand.
+
 ## [0.5.15] - 2026-11-26
 
 - 🧩 **Плагины на сайте и счёт установок**: список `AlexeyMihaylovDev/kira-plugins` теперь проверяется — запись попадает в него pull request'ом после чтения кода, а плагины с авторами и репозиториями собраны на [kira-agent.com/plugins](https://kira-agent.com/plugins). После установки плагина из этого списка Кира отправляет на сайт его имя, и больше ничего: ни идентификатора установки, ни версии, ни ключей. Перед отправкой владелец читает строку о ней: в терминале или, после тапа, в сообщении Telegram об установке; плагин по тапу считается по имени. Выключить — `KIRA_PLUGIN_STATS=off` в `.env` или `DO_NOT_TRACK=1`. Скилл `make-plugin` доводит свой плагин до публичного репозитория и заявки в список. The default Marketplace is reviewed and shown at kira-agent.com/plugins; installing from it sends the plugin name alone, and `KIRA_PLUGIN_STATS=off` turns that off.

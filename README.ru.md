@@ -121,16 +121,42 @@ irm https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.
 > [!WARNING]
 > Автоматизация личного аккаунта нарушает правила Telegram, аккаунт могут ограничить или забанить. Юзербот включается вручную и на ваш собственный риск; чтение заметно безопаснее отправки. Подробности: [docs/userbot.md](docs/userbot.md).
 
-## Безопасность, приватность и Zero-Trust Policy Gateway
+## Безопасность, архитектура и Zero-Trust Policy Gateway
 
-<img src="assets/kira-security-gate.webp" alt="Недоверенный ввод из Telegram и веба проходит гейт безопасности: заражённые сообщения падают в отсев, до vault доходит только чистый контекст" width="100%">
+```mermaid
+flowchart LR
+  subgraph Core["kira-core · зона LLM (read-only)"]
+    LLM["Kira Agent + LLM"] --> Guard["host-guard (bash + file tools)"]
+    LLM --> MCP["MCP Client (POLICY_AGENT_TOKEN)"]
+  end
 
-Помимо двустороннего санитайзера prompt-инъекций и редактирования секретов на выходе, в Киру встроен детерминированный шлюз **`services/policy-gateway`** (Zero Trust к самой LLM):
+  subgraph Gateway["kira-gateway · изолированный Policy Engine"]
+    Engine["Policy Engine (policy.json + Rate Limiter)"]
+    Pending["Pending Store (SHA-256 + TTL 10m)"]
+    Audit["Audit Log (audit.jsonl)"]
+    Secrets["Isolated Secrets (gws OAuth, Userbot, SSH)"]
+    MCP -->|"POST /mcp"| Engine
+    Engine --> Audit
+    Engine -->|"ALLOW / LIMITS"| Secrets
+    Engine -->|"REQUIRE_APPROVAL"| Pending
+  end
 
-- **Изоляция секретов:** OAuth-токены Google (`gws`), сессия личного Telegram, SSH-ключи и `POLICY_ADMIN_TOKEN` хранятся в изолированном контуре `kira-gateway` и недоступны процессу с LLM.
-- **Безопасная уборка Gmail:** безвозвратное `delete` заблокировано (`DENY`); перемещение в Корзину (`gmail_trash`, 30 дней на возврат) ограничено лимитом (`10` за раз / `40` в час) и защищает письма со звездой `STARRED`, `IMPORTANT` и `protectedSenders`.
-- **Подтверждение кнопкой в Telegram мимо LLM:** отправка писем (`gmail_send`), сообщений от вашего личного аккаунта (`userbot_send_message`), шаринг файлов и SSH-команды замораживаются в шлюзе и присылают карточку с кнопками **`[✅ Подтвердить]` / `[❌ Отмена]`**, которые обрабатываются мостом `telegram-poll` напрямую без участия модели.
-- **`host-guard`:** блокирует чтение `.env`/секретов и изменение кода самой защиты (`read_only: true` в Docker). Подробности: [docs/ru/security.md](docs/ru/security.md).
+  subgraph Poller["kira-poller · мост Telegram без LLM"]
+    Bridge["control.ts (проверка Owner ID)"]
+  end
+
+  Pending -->|"Карточка ✅ / ❌"| TG["Telegram"]
+  TG -->|"callback_query (pgw:ok / pgw:no)"| Bridge
+  Bridge -->|"POST /admin/v1/resolve (POLICY_ADMIN_TOKEN)"| Pending
+  Pending -->|"Исполнение подписанного payload"| Secrets
+```
+
+Помимо двустороннего санитайзера prompt-инъекций и редактирования секретов на выходе, в Киру встроен детерминированный шлюз **`services/policy-gateway`** (23 MCP-инструмента, принцип Zero Trust к самой LLM):
+
+- **Трёхконтейнерная изоляция секретов:** OAuth-токены Google (`gws`), сессия личного Telegram, SSH-ключи и `POLICY_ADMIN_TOKEN` хранятся в изолированном `kira-gateway` (`./gateway-secrets/`). Контейнер `kira-core` работает с `read_only: true`, `KIRA_SAFE_MODE=1` и видит только `POLICY_AGENT_TOKEN`.
+- **Безопасная уборка Gmail (`gateway-secrets/policy.json`):** безвозвратное `delete` заблокировано (`deny`); перемещение в Корзину (`gmail_trash`, 30 дней на возврат) ограничено лимитом (`maxPerBurst: 10`, `maxPerHour: 40`) и защищает письма со звездой `STARRED`, `IMPORTANT` и `protectedSenders`.
+- **Подтверждение кнопкой в Telegram мимо LLM:** отправка писем (`gmail_send` / `gmail_reply`), сообщений от личного аккаунта (`userbot_send_message`), шаринг файлов и SSH-команды замораживаются с SHA-256 контролем и присылают карточку с кнопками **`[✅ Подтвердить]` / `[❌ Отмена]`**, которые обрабатывает `kira-poller` напрямую без участия модели.
+- **`host-guard` и локальное управление:** `bash`, `read_file`, `write_file`, `grep` и `glob` блокируют чтение `.env` / `gateway-secrets/` и изменение кода защиты; управление на Mac/Linux — `./kira-ctl.sh start|stop|status|gateway audit`. Подробности: [docs/ru/security.md](docs/ru/security.md).
 
 ## Установка
 
@@ -226,7 +252,15 @@ cd ~/kira && bash install.sh
 ## Что нового
 
 <details>
-<summary><b>v0.5.15 · 26.11.2026 - развернуть последние релизы</b></summary>
+<summary><b>v0.6.0 · 01.12.2026 - развернуть последние релизы</b></summary>
+
+### 01.12.2026
+
+#### v0.6.0
+
+- 🛡️ **Zero-Trust Policy Gateway (23 защищённых MCP-инструмента)**: изолированный шлюз для Gmail, Календаря, Drive, Telegram Userbot и Shell/SSH с кнопками подтверждения `[✅ Подтвердить]` / `[❌ Отмена]` в Telegram мимо LLM, лимитами на очистку Корзины и аудит-логом `audit.jsonl`.
+- 🧱 **Барьер `host-guard` и 3-контейнерная изоляция в Docker Compose**: разделение `kira-gateway`, `kira-core` (`read_only: true`, без `POLICY_ADMIN_TOKEN`) и `kira-poller`, блокировка чтения `.env` и правки собственного кода в `bash` и файловых инструментах.
+- 🌍 **Кроссплатформенная установка (Linux, macOS, Docker, Windows) и лендинг на иврите (RTL)**: добавлен PowerShell-установщик `install.ps1`, скрипт управления `kira-ctl.sh` и полноценная RTL-версия сайта (`/he/`) и `README.md`.
 
 ### 26.11.2026
 

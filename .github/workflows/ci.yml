@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:security
+      - name: Policy Gateway, host-guard & release guards
+        run: >
+          node --test
+          services/policy-gateway/*.test.ts
+          scripts/poller/policy-approval-tap.test.ts
+          agent/lib/host-guard.test.ts
+          scripts/authored-tree-guard.test.ts
+          scripts/install-txt.test.ts
+          scripts/whats-new.test.ts
+      - run: npm run build
