@@ -83,6 +83,8 @@ export interface GmailMessageMeta {
 
 const HOUR_MS = 60 * 60 * 1000;
 const SHELL_META_RE = /[;&|`$<>\\\n\r]/u;
+const ALWAYS_DENY_SHELL_RE =
+  /gateway-secrets|gateway-data|\.kira-internal|\bPOLICY_ADMIN_TOKEN\b|\bPOLICY_AGENT_TOKEN\b|\bGATEWAY_USERBOT_TOKEN\b|(?:^|[\s"'/])(?:\.env\b|[^\s"'/]+\.(?:env|token|session)\b)/iu;
 
 export function defaultPolicyConfig(): PolicyConfig {
   return defaultPolicyJson as PolicyConfig;
@@ -509,6 +511,13 @@ export class PolicyEngine {
       case "shell_exec": {
         const cmd = typeof args.command === "string" ? args.command.trim() : "";
         if (!cmd) return { verdict: "deny", reason: "Пустая команда." };
+        if (ALWAYS_DENY_SHELL_RE.test(cmd)) {
+          return {
+            verdict: "deny",
+            reason:
+              "Команда заблокирована Policy Gateway: чтение секретов и токенов запрещено.",
+          };
+        }
         for (const pat of this.config.shell.denyPatterns) {
           if (new RegExp(pat, "iu").test(cmd)) {
             return {
@@ -517,10 +526,15 @@ export class PolicyEngine {
             };
           }
         }
+        // Only exact safe read-only commands (or `systemctl status <unit>`) bypass approval,
+        // preventing argument-reading tricks such as `date -f /secret`.
         if (
           !SHELL_META_RE.test(cmd) &&
           this.config.shell.safeReadPrefixes.some(
-            (prefix) => cmd === prefix || cmd.startsWith(`${prefix} `),
+            (prefix) =>
+              cmd === prefix ||
+              (prefix === "systemctl status" &&
+                /^systemctl status [A-Za-z0-9_.@-]+$/u.test(cmd)),
           )
         ) {
           return { verdict: "allow" };

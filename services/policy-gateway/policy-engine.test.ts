@@ -155,6 +155,17 @@ test("shell_exec allows clean read-only commands, requires approval on mutations
     engine.evaluateTool("shell_exec", { command: "df -h; whoami" }).verdict,
     "require_approval",
   );
+  // Argument file-read trick on a safe prefix (e.g. `date -f /etc/passwd`) -> requires approval, never auto-allowed
+  assert.equal(
+    engine.evaluateTool("shell_exec", { command: "date -f /etc/passwd" })
+      .verdict,
+    "require_approval",
+  );
+  // Attempting to read .env or .kira-internal via shell_exec -> unconditionally denied
+  assert.equal(
+    engine.evaluateTool("shell_exec", { command: "date -f /app/.env" }).verdict,
+    "deny",
+  );
   // Destructive command -> deny
   assert.equal(
     engine.evaluateTool("shell_exec", { command: "rm -rf /" }).verdict,

@@ -11,7 +11,7 @@ Vulnerabilities here are worth reporting properly.
 Use GitHub's private channel: [Report a vulnerability](https://github.com/AlexeyMihaylovDev/kira-agent/security/advisories/new).
 It creates a draft advisory only the maintainer can see.
 
-If that page is unavailable to you, email **mixshima@gmail.com** with `kira security` in
+If that page is unavailable to you, email **alexeymihaylovdev@gmail.com** with `kira security` in
 the subject.
 
 What helps:

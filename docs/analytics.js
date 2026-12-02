@@ -1,5 +1,10 @@
 (() => {
   'use strict';
+  // Optional first-party GA4 Measurement ID (e.g. 'G-XXXXXXXXXX').
+  // Kept empty by default so zero visitor data is ever sent to third parties.
+  const id = '';
+  if (!id) return;
+
   const key = 'kira-analytics-consent-v1';
   const lang = document.documentElement.lang;
   const labels =
@@ -47,7 +52,6 @@
   const start = () => {
     if (choice !== 'granted' || loaded || location.hostname !== 'ki-ra.me' || navigator.globalPrivacyControl) return;
     loaded = true;
-    const id = 'G-9C8EPEEBPP';
     window['ga-disable-' + id] = false;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
@@ -60,7 +64,6 @@
     google.async = true;
     google.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
     document.head.append(google);
-
   };
   for (const button of document.querySelectorAll('[data-consent-settings]')) {
     button.hidden = false;
@@ -76,11 +79,10 @@
     catch { banner.dataset.persistence = 'current-page'; }
     banner.hidden = true;
     returnFocus?.focus();
-    if (choice === 'denied') { window['ga-disable-G-9C8EPEEBPP'] = true; window.gtag?.('consent', 'update', {analytics_storage: 'denied'}); }
-    else if (loaded) { window['ga-disable-G-9C8EPEEBPP'] = false; window.gtag?.('consent', 'update', {analytics_storage: 'granted'}); }
-    start();
+    if (choice === 'denied') { window['ga-disable-' + id] = true; window.gtag?.('consent', 'update', {analytics_storage: 'denied'}); }
+    else if (loaded) { window['ga-disable-' + id] = false; window.gtag?.('consent', 'update', {analytics_storage: 'granted'}); }
+    else start();
   });
-  window.addEventListener('storage', event => { if (event.key === key) location.reload(); });
-  banner.hidden = choice !== null || !!navigator.globalPrivacyControl;
-  start();
+  if (choice === 'granted') start();
+  else if (!choice && !navigator.globalPrivacyControl) banner.hidden = false;
 })();

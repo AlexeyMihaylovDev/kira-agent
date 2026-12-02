@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, realpathSync } from "node:fs";
+import { basename, join, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import type { GmailMessageMeta } from "../policy-engine.ts";
 
@@ -10,6 +10,53 @@ const GWS_MAX_BUFFER = 4 * 1024 * 1024;
 
 function str(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
+}
+
+function headerLine(value: unknown): string {
+  return str(value)
+    .replace(/[\r\n]+/gu, " ")
+    .trim();
+}
+
+function assertNotFlag(value: string, label: string): string {
+  if (value.startsWith("-")) {
+    throw new Error(`Invalid ${label}: leading '-' is not allowed.`);
+  }
+  return value;
+}
+
+function assertSafeDriveUploadPath(
+  filePath: string,
+  secretsDir: string,
+): string {
+  assertNotFlag(filePath, "filePath");
+  const real = realpathSync(resolve(filePath));
+  const secretsReal = existsSync(secretsDir)
+    ? realpathSync(resolve(secretsDir))
+    : resolve(secretsDir);
+  if (real === secretsReal || real.startsWith(`${secretsReal}${sep}`)) {
+    throw new Error("Blocked: cannot upload files from gateway-secrets.");
+  }
+  const parts = real.split(sep).filter(Boolean);
+  const base = basename(real);
+  if (
+    parts.some((seg) =>
+      [
+        "gateway-secrets",
+        "gateway-data",
+        ".kira-internal",
+        ".ssh",
+        "gws",
+      ].includes(seg),
+    ) ||
+    (base !== ".env.example" &&
+      (base === ".env" ||
+        base.startsWith(".env.") ||
+        /\.(?:env|token|session|pem|key)$/iu.test(base)))
+  ) {
+    throw new Error(`Blocked: refusing to upload sensitive file "${base}".`);
+  }
+  return real;
 }
 
 export interface GoogleAdapterOptions {
@@ -153,8 +200,8 @@ export async function executeGoogleTool(
     }
 
     case "gmail_create_draft": {
-      const to = str(args.to);
-      const subject = str(args.subject);
+      const to = headerLine(args.to);
+      const subject = headerLine(args.subject);
       const body = str(args.body);
       const mime = [
         `To: ${to}`,
@@ -230,8 +277,8 @@ export async function executeGoogleTool(
     }
 
     case "gmail_send": {
-      const to = str(args.to);
-      const subject = str(args.subject);
+      const to = assertNotFlag(headerLine(args.to), "to");
+      const subject = headerLine(args.subject);
       const body = str(args.body);
       return runGws(
         ["gmail", "+send", "--to", to, "--subject", subject, "--body", body],
@@ -240,7 +287,7 @@ export async function executeGoogleTool(
     }
 
     case "gmail_reply": {
-      const messageId = str(args.messageId);
+      const messageId = assertNotFlag(headerLine(args.messageId), "messageId");
       const body = str(args.body);
       return runGws(
         ["gmail", "+reply", "--message-id", messageId, "--body", body],
@@ -346,10 +393,13 @@ export async function executeGoogleTool(
     }
 
     case "drive_upload": {
-      const filePath = str(args.filePath);
-      const name = str(args.name);
+      const safePath = assertSafeDriveUploadPath(
+        str(args.filePath),
+        opts.secretsDir,
+      );
+      const name = headerLine(args.name);
       return runGws(
-        ["drive", "+upload", filePath, ...(name ? ["--name", name] : [])],
+        ["drive", "+upload", safePath, ...(name ? ["--name", name] : [])],
         opts,
       );
     }

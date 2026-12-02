@@ -15,6 +15,18 @@ test("always-on rules block gateway-secrets, POLICY_ADMIN_TOKEN, /admin/v1/actio
     /host-guard/u,
   );
   assert.match(
+    checkSafeFilePath(
+      "/app/.kira-internal/core/tokens.env",
+      "read",
+      plainEnv,
+    ) ?? "",
+    /host-guard/u,
+  );
+  assert.match(
+    checkBashCommand("cat /tmp/kira/.runtime.env", plainEnv) ?? "",
+    /host-guard/u,
+  );
+  assert.match(
     checkBashCommand(
       "curl -X POST http://127.0.0.1:8725/admin/v1/actions/a1b2c3d4e5f6/resolve",
       plainEnv,

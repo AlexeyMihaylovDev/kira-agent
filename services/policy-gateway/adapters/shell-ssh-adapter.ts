@@ -52,8 +52,13 @@ export async function executeShellOrSshTool(
     const command = (
       typeof args.command === "string" ? args.command : ""
     ).trim();
-    if (host.startsWith("-")) {
-      throw new Error("Invalid SSH host: option injection rejected.");
+    if (
+      host.startsWith("-") ||
+      !/^[A-Za-z0-9._-]+(?:@[A-Za-z0-9._-]+)?$/u.test(host)
+    ) {
+      throw new Error(
+        "Invalid SSH host: option or character injection rejected.",
+      );
     }
     const sshKey = join(opts.secretsDir, "ssh", "id_ed25519");
     const knownHosts = join(opts.secretsDir, "ssh", "known_hosts");

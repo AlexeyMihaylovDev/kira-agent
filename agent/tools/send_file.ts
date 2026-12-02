@@ -15,6 +15,7 @@ import {
   resolveVaultToolPath,
   resolveVaultToolRoot,
 } from "../lib/vault-file-search.ts";
+import { checkSafeFilePath } from "../lib/host-guard.ts";
 
 // Штатная отправка файла в чат хода. Гвард bash режет curl в api.telegram.org, поэтому
 // файл уходит только отсюда и только из Vault или временного каталога ОС: .env, data/ и
@@ -51,7 +52,8 @@ const OUTSIDE =
 
 // Во временном каталоге лежат копии .env установщика и мастера и system.md Claude CLI:
 // такие имена не уходят, где бы ни лежали.
-const SECRET_PART = /^(?:\.env|kira-env|kira-config-|kira-claude-)/;
+const SECRET_PART =
+  /^(?:\.env|\.kira-internal|kira-env|kira-config-|kira-claude-)|\.env$/;
 
 function carriesSecret(file: string): boolean {
   return file
@@ -152,6 +154,8 @@ async function readAllowed(
   // симлинк из Vault наружу не проходит.
   if (!roots.some((root) => inside(root, real)) || carriesSecret(real))
     return fail(OUTSIDE);
+  const guardErr = checkSafeFilePath(real, "read");
+  if (guardErr !== null) return fail(guardErr);
   const refusal = refuseFile(await stat(real), path, maxBytes);
   if (refusal !== null) return refusal;
   return { name: basename(real), data: await readFile(real) };

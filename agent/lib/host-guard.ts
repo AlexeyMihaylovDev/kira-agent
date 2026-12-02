@@ -6,7 +6,11 @@ import { basename, resolve, sep } from "node:path";
 
 export type FileAccessOp = "read" | "write" | "search";
 
-const ALWAYS_BLOCKED_SEGMENTS = new Set(["gateway-secrets", "gateway-data"]);
+const ALWAYS_BLOCKED_SEGMENTS = new Set([
+  "gateway-secrets",
+  "gateway-data",
+  ".kira-internal",
+]);
 
 const SAFE_MODE_READ_BLOCKED_SEGMENTS = new Set([".ssh", "gws"]);
 
@@ -38,7 +42,7 @@ export function isSafeModeActive(
 
 function isDotEnvSecret(name: string): boolean {
   if (name === ".env.example") return false;
-  return name === ".env" || name.startsWith(".env.");
+  return name === ".env" || name.startsWith(".env.") || name.endsWith(".env");
 }
 
 export function checkSafeFilePath(
@@ -93,7 +97,10 @@ export function checkSafeFilePath(
 
 const ALWAYS_DENIED_BASH: ReadonlyArray<readonly [RegExp, string]> = [
   [/\bPOLICY_ADMIN_TOKEN\b/u, "обращение к POLICY_ADMIN_TOKEN запрещено"],
-  [/gateway-secrets/u, "доступ к gateway-secrets из bash запрещён"],
+  [
+    /gateway-secrets|\.kira-internal|\.runtime\.env\b|tokens\.env\b/u,
+    "доступ к изолированным секретам шлюза и контейнера из bash запрещён",
+  ],
   [
     /\/admin\/v1\/actions\//u,
     "прямое обращение к админ-контуру Policy Gateway из bash запрещено",
