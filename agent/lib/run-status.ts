@@ -70,6 +70,7 @@ const markFields = {
   resetEpoch: num,
   turnQuestion: str,
   turnQuestionMedia: bool,
+  userLang: text,
   queuedIngressId: text,
   queuedIngressAt: num,
   queuedSessionId: text,

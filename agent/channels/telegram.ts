@@ -60,6 +60,7 @@ import {
 } from "../lib/telegram-draft.ts";
 import { notifyTelegramFailure } from "../lib/telegram-failure-notice.js";
 import { rememberTurnQuestion, turnQuestion } from "../lib/turn-question.js";
+import { detectUserLang, type StatusLang } from "../lib/user-lang.ts";
 // Состояние «идёт ли ход» — per-chat файлы data/run-status.d с мостом telegram-poll.mjs:
 // мост по ним буферизует входящие, канал хранит sessionId/turnId для отмены.
 import {
@@ -320,6 +321,25 @@ async function sendWidget(
   }
 }
 
+function detectTurnContextLang(accepted: unknown): StatusLang | undefined {
+  if (typeof accepted !== "object" || accepted === null) return undefined;
+  const context = (accepted as { context?: unknown }).context;
+  if (!Array.isArray(context)) return undefined;
+  for (const entry of context) {
+    if (typeof entry !== "string") continue;
+    // Skip system-generated English/Russian wrappers; check voice/caption transcripts.
+    const voiceMatch =
+      /^\[(?:voice|audio|video_note)[^\]]*\]:?\s*([\s\S]+)$/iu.exec(
+        entry.trim(),
+      );
+    const candidate = voiceMatch ? voiceMatch[1] : undefined;
+    if (!candidate) continue;
+    const detected = detectUserLang(candidate);
+    if (detected) return detected;
+  }
+  return undefined;
+}
+
 // Вопрос хода для сообщения об обрыве (turn-question.ts): текст принятого сообщения чата и
 // метка вложения. Голос и фото без подписи стирают прежний вопрос.
 export async function rememberAccepted<T>(
@@ -328,12 +348,16 @@ export async function rememberAccepted<T>(
   turn: Promise<T | null>,
 ): Promise<T | null> {
   const accepted = await turn;
-  if (accepted !== null)
+  if (accepted !== null) {
+    const text = message.text || message.caption;
+    const userLang = detectUserLang(text) ?? detectTurnContextLang(accepted);
     rememberTurnQuestion(chatKey, {
-      text: message.text || message.caption,
+      text,
       media:
         message.attachments.length > 0 || mediaFromRaw(message.raw) !== null,
+      ...(userLang === undefined ? {} : { userLang }),
     });
+  }
   return accepted;
 }
 
@@ -598,7 +622,7 @@ const telegram = telegramChannel({
         );
         const { text } = parseTelegramDelivery(data.message ?? "");
         // Redact the complete text before the draft renderer cuts its tail.
-        const progress = draftText(redactNotice(text), true);
+        const progress = draftText(redactNotice(text), true, stream?.lang);
         stream?.completeStep(data.stepIndex, data.message ?? "");
         if (stream && progress)
           await traceStatus(
@@ -721,6 +745,19 @@ const telegram = telegramChannel({
         chatModelSeesImages,
         transcribe,
         onAccepted: async () => {
+          const earlyLang = detectUserLang(message.text || message.caption);
+          if (earlyLang) {
+            try {
+              setChatStatusIf(
+                chatKey,
+                {},
+                { userLang: earlyLang },
+                { touch: false },
+              );
+            } catch {
+              /* best-effort: language will also be recorded on rememberAccepted */
+            }
+          }
           const claimed = await publishTelegramEarlyStatus({
             chatKey,
             ingressId,

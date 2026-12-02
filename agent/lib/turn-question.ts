@@ -11,15 +11,20 @@
 // «сразу» это последнее сообщение владельца.
 import { isRetryTap } from "./error-humanizer.ts";
 import { getChatStatus, setChatStatusIf } from "./run-status.ts";
+import type { StatusLang } from "./user-lang.ts";
 
 /** Предел текста вопроса: одно сообщение Telegram. */
 export const TURN_QUESTION_LIMIT = 4096;
 
-export type TurnQuestion = { readonly text: string; readonly media: boolean };
+export type TurnQuestion = {
+  readonly text: string;
+  readonly media: boolean;
+  readonly userLang?: StatusLang;
+};
 
 export function rememberTurnQuestion(
   chatKey: string,
-  { text, media }: TurnQuestion,
+  { text, media, userLang }: TurnQuestion,
 ): void {
   const question = Array.from(text.trim())
     .slice(0, TURN_QUESTION_LIMIT)
@@ -32,6 +37,7 @@ export function rememberTurnQuestion(
     {
       turnQuestion: question === "" ? null : question,
       turnQuestionMedia: media ? true : null,
+      ...(userLang === undefined ? {} : { userLang }),
     },
     { touch: false },
   );

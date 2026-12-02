@@ -659,3 +659,40 @@ void test("PBT tail preserves fence type and width (seed 101417)", () => {
     { seed: 101417, numRuns: 100 },
   );
 });
+
+void test("draft thinking and widget indicators follow chat userLang instead of AGENT_LANGUAGE", async (t) => {
+  const prevLang = process.env.AGENT_LANGUAGE;
+  process.env.AGENT_LANGUAGE = "ru";
+  t.after(() => {
+    if (prevLang === undefined) delete process.env.AGENT_LANGUAGE;
+    else process.env.AGENT_LANGUAGE = prevLang;
+  });
+
+  const calls: Array<{ method: string; body?: Record<string, unknown> }> = [];
+  const stream = new TelegramDraftStream(
+    {
+      chatId: "77",
+      request: async (method, body) => {
+        calls.push({ method, body });
+        return { ok: true, body: { ok: true } };
+      },
+    },
+    {
+      identity: { sessionId: "s", turnId: "t", draftId: 91 },
+      enabled: true,
+      matches: () => true,
+      getStatus: () => ({ status: "running", userLang: "he" }),
+      now: () => 0,
+    },
+  );
+  t.after(() => stream.close(0));
+  await new Promise((r) => setTimeout(r, 20));
+  const draft = calls.find((c) => c.method === "sendRichMessageDraft");
+  assert.deepEqual(draft?.body?.rich_message, {
+    markdown: "<tg-thinking>חושבת…</tg-thinking>",
+  });
+  assert.equal(
+    draftText("```tg-widget\n<div>hi</div>\n```", true, stream.lang),
+    "ווידג׳ט…",
+  );
+});

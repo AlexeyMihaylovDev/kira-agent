@@ -17,7 +17,12 @@ import { scanOutbound } from "./security-gate.ts";
 import { traceOutboundGate, traceWithScope } from "./trace.ts";
 import { parseTelegramDelivery } from "./telegram-delivery.ts";
 import { splitWidgets } from "./telegram-widget.ts";
-import { tr } from "./i18n.ts";
+import {
+  isStatusLang,
+  thinkingLabel,
+  widgetLabel,
+  type StatusLang,
+} from "./user-lang.ts";
 
 export const DRAFT_INTERVAL_MS = 1_000;
 export const DRAFT_REFRESH_MS = 20_000;
@@ -79,7 +84,11 @@ export function telegramDraftFetch(fetchImpl?: typeof fetch): typeof fetch {
 }
 
 /** Render only completed tokens, strip delivery markup, and reopen the fence at the tail cut. */
-export function draftText(text: string, complete: boolean): string {
+export function draftText(
+  text: string,
+  complete: boolean,
+  lang?: StatusLang,
+): string {
   if (!complete)
     text = text.slice(
       0,
@@ -94,9 +103,7 @@ export function draftText(text: string, complete: boolean): string {
   // Do this before the tail cut, which must never reopen a widget as a code fence.
   text = splitWidgets(text)
     .map((part) =>
-      part.kind === "text"
-        ? part.text
-        : part.caption || tr("Widget…", "Виджет…"),
+      part.kind === "text" ? part.text : part.caption || widgetLabel(lang),
     )
     .join("\n\n");
   const tailStart = text.lastIndexOf("\n") + 1;
@@ -236,6 +243,7 @@ export class TelegramDraftStream {
   readonly #identity?: Identity;
   readonly #now: () => number;
   readonly #onLost: () => void;
+  readonly #lang?: StatusLang;
   #closed = false;
   #enabled: boolean;
   #shown = false;
@@ -264,6 +272,7 @@ export class TelegramDraftStream {
     options: {
       identity?: Identity;
       enabled?: boolean;
+      lang?: StatusLang;
       matches: (status: Status) => boolean;
       getStatus?: () => Status;
       now?: () => number;
@@ -280,10 +289,23 @@ export class TelegramDraftStream {
       (() => getChatStatus(chatKeyOf(tg.chatId, tg.messageThreadId)));
     this.#now = options.now ?? Date.now;
     this.#onLost = options.onLost ?? (() => {});
+    const statusLang = (() => {
+      try {
+        return this.#getStatus()?.userLang;
+      } catch {
+        return undefined;
+      }
+    })();
+    this.#lang =
+      options.lang ?? (isStatusLang(statusLang) ? statusLang : undefined);
     this.#tick();
     if (this.#closed) return;
     this.#typing = setInterval(() => this.#tick(), TYPING_INTERVAL_MS).unref();
     this.#push();
+  }
+
+  get lang(): StatusLang | undefined {
+    return this.#lang;
   }
 
   get closed(): boolean {
@@ -557,11 +579,11 @@ export class TelegramDraftStream {
 
   #push(): void {
     if (this.#closed || !this.#enabled) return;
-    const body = draftText(this.#guard(this.#text), this.#complete);
+    const body = draftText(this.#guard(this.#text), this.#complete, this.#lang);
     const hint = this.#tools.values().next().value;
     this.#latest =
       [body, hint].filter(Boolean).join("\n\n") ||
-      `<tg-thinking>${tr("Thinking…", "Думаю…")}</tg-thinking>`;
+      `<tg-thinking>${thinkingLabel(this.#lang)}</tg-thinking>`;
     clearTimeout(this.#timer);
     this.#timer = undefined;
     this.#schedule();
