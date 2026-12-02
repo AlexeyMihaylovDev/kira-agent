@@ -176,11 +176,11 @@ await test("chunking and rich routing keep their current boundaries", () => {
 
 void test("HTML path never shows button tags: url becomes a link, the rest their label", () => {
   const html = toTelegramHtmlChunks(
-    'Готово.\n\n<tg-button-row><tg-button type="callback_data" data="Да">Да</tg-button><tg-button type="url" url="https://kira-agent.com">Сайт</tg-button></tg-button-row>',
+    'Готово.\n\n<tg-button-row><tg-button type="callback_data" data="Да">Да</tg-button><tg-button type="url" url="https://ki-ra.me">Сайт</tg-button></tg-button-row>',
   ).join("\n");
   assert.doesNotMatch(html, /tg-button/);
   assert.match(html, /<b>Да<\/b>/);
-  assert.match(html, /<a href="https:\/\/kira-agent\.com">Сайт<\/a>/);
+  assert.match(html, /<a href="https:\/\/ki-ra\.me">Сайт<\/a>/);
 });
 
 await test("HTML path renders a fold as an expandable quote with a bold title", () => {

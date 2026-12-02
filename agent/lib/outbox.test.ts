@@ -769,7 +769,7 @@ await test("a button the model wrote without type reaches Telegram with the type
     [
       "Кто-то ждёт ответа",
       '<tg-button-row><tg-button data="В задачи: Иван">В задачи</tg-button></tg-button-row>',
-      '<tg-button-row><tg-button url="https://kira-agent.com">Сайт</tg-button></tg-button-row>',
+      '<tg-button-row><tg-button url="https://ki-ra.me">Сайт</tg-button></tg-button-row>',
       '<tg-button-row><tg-button text="ssh c1">Скопировать</tg-button></tg-button-row>',
       '<tg-button-row><tg-button type="callback_data" style="danger" data="Нет">Нет</tg-button></tg-button-row>',
     ].join("\n"),
@@ -786,7 +786,7 @@ await test("a button the model wrote without type reaches Telegram with the type
   );
   assert.match(
     sent[0].text,
-    /<tg-button type="url" url="https:\/\/kira-agent\.com">/u,
+    /<tg-button type="url" url="https:\/\/ki-ra\.me">/u,
   );
   assert.match(sent[0].text, /<tg-button type="copy_text" text="ssh c1">/u);
   assert.match(

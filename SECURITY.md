@@ -88,6 +88,6 @@ that server, the nightly Brain pass mirrors it to a private `kira-vault` repo un
 GitHub account. The model and transcription are cloud APIs you pick and pay for: their
 operators see the text you send them. Kira sends its authors one thing, and one line turns
 it off: after you install a plugin from the default Marketplace, the name of that plugin
-goes to kira-agent.com, with nothing that tells your installation from another
+goes to ki-ra.me, with nothing that tells your installation from another
 ([Install count](docs/plugins.md#install-count); `KIRA_PLUGIN_STATS=off` in `.env`). Nothing
 else about you or your use of Kira is collected.

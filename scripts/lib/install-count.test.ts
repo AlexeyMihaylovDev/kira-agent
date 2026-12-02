@@ -76,10 +76,7 @@ async function site(
 test("where the name goes, how long the install waits and what turns it off are spelled once", () => {
   // The site, the path and the wait are promises of the documentation: a change here is a
   // change of what the owner was told.
-  assert.equal(
-    INSTALL_COUNT_URL,
-    "https://kira-agent.com/api/plugins/installs",
-  );
+  assert.equal(INSTALL_COUNT_URL, "https://ki-ra.me/api/plugins/installs");
   assert.equal(INSTALL_COUNT_TIMEOUT_MS, 2500);
   assert.deepEqual(INSTALL_COUNT_SWITCHES, [
     "KIRA_PLUGIN_STATS",

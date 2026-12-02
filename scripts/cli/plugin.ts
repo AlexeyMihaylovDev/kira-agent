@@ -67,7 +67,7 @@ type PluginDependencies = {
   /** Telegram sends of `propose` and `install-proposal`. */
   readonly sends?: ProposalSends;
   /**
-   * Tells kira-agent.com the name of a plugin installed from the default Marketplace
+   * Tells ki-ra.me the name of a plugin installed from the default Marketplace
    * (ADR-0029). Absent, nothing is sent: only the real CLI passes it, so a test or a
    * script that builds these commands never reaches the site.
    */

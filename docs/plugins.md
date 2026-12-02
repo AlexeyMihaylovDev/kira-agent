@@ -153,7 +153,7 @@ The default list is `AlexeyMihaylovDev/kira-plugins`, and it stays in place when
 the one list that is reviewed: an entry gets there by a pull request, after a maintainer has
 read the commit it names — what starts on the machine, which keys are read, where the plugin
 connects (ADR-0029). The same plugins, with their authors and repositories, are at
-[kira-agent.com/plugins](https://kira-agent.com/plugins). Being listed means that commit was
+[ki-ra.me/plugins](https://ki-ra.me/plugins). Being listed means that commit was
 read; it does not make a plugin safe for every machine, so [What you risk](#what-you-risk)
 still applies. To get your own plugin listed, follow
 [PUBLISH.md](https://github.com/AlexeyMihaylovDev/kira-plugins/blob/main/PUBLISH.md).
@@ -165,12 +165,12 @@ installed — to the code every list is an untrusted file, the reviewed one incl
 
 ### Install count
 
-After a plugin from the default list is installed, Kira sends its name to kira-agent.com, and
+After a plugin from the default list is installed, Kira sends its name to ki-ra.me, and
 the site shows how many times each plugin was installed. This is the only thing Kira sends
 that you did not ask for, so here is all of it:
 
 ```
-POST https://kira-agent.com/api/plugins/installs
+POST https://ki-ra.me/api/plugins/installs
 {"name":"trace"}
 ```
 

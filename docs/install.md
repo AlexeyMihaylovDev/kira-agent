@@ -2,10 +2,10 @@
 
 ## Through an AI agent
 
-Paste this into Claude Code, Codex or Claude Desktop. The agent will check your server or Mac, run the installer and help you get a reply from your bot. [Instructions for the agent](https://kira-agent.com/install.txt).
+Paste this into Claude Code, Codex or Claude Desktop. The agent will check your server or Mac, run the installer and help you get a reply from your bot. [Instructions for the agent](https://ki-ra.me/install.txt).
 
 ```text
-Install Kira for me, instructions: https://kira-agent.com/install.txt
+Install Kira for me, instructions: https://ki-ra.me/install.txt
 ```
 
 On macOS, the same installer uses Homebrew and launchd. Units are named `app.kira.*`; plists live in `~/Library/LaunchAgents` and logs in `~/Library/Logs/Kira/`. Log in on the Mac screen before installing. The Mac must stay on and awake for Kira to work. A night missed while the Mac is off is skipped; after sleep, launchd runs the pending calendar job when the Mac wakes. Use `kira status` and `kira logs -f` to inspect the installation.

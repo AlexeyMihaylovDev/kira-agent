@@ -55,6 +55,7 @@ agent/skills/**/*.pem
 /notes/
 .memory.lock
 .netlify/
+.firebase/
 attachments/
 # eve's attachment handlers are package source; user attachments stay ignored.
 !/eve/packages/eve/src/internal/attachments/

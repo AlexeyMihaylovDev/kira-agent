@@ -45,7 +45,7 @@
     if (saved?.expires > Date.now() && ['granted', 'denied'].includes(saved.value)) choice = saved.value;
   } catch { choice = null; }
   const start = () => {
-    if (choice !== 'granted' || loaded || location.hostname !== 'kira-agent.com' || navigator.globalPrivacyControl) return;
+    if (choice !== 'granted' || loaded || location.hostname !== 'ki-ra.me' || navigator.globalPrivacyControl) return;
     loaded = true;
     const id = 'G-9C8EPEEBPP';
     window['ga-disable-' + id] = false;

@@ -21,7 +21,7 @@
 [![Zero-Trust Gateway](https://img.shields.io/badge/security-Zero--Trust_Policy_Gateway-08451e)](services/policy-gateway)
 [![Node 24](https://img.shields.io/badge/node->=24-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 
-[אתר](https://kira-agent.com/he/) · [תרחישים](#מה-קירה-עושה-בשבילכם) · [ארכיטקטורה](#ארכיטקטורת-zero-trust-ו-policy-gateway) · [הגדרות אבטחה](#הגדרת-מדיניות-האבטחה-gateway-secretspolicyjson) · [זיכרון](#עץ-הזיכרון) · [התקנה](#התקנה-linux--macos--docker--windows) · [מודלים](#מודלים-ומחיר) · [תיעוד](#תיעוד)
+[אתר](https://ki-ra.me/he/) · [תרחישים](#מה-קירה-עושה-בשבילכם) · [ארכיטקטורה](#ארכיטקטורת-zero-trust-ו-policy-gateway) · [הגדרות אבטחה](#הגדרת-מדיניות-האבטחה-gateway-secretspolicyjson) · [זיכרון](#עץ-הזיכרון) · [התקנה](#התקנה-linux--macos--docker--windows) · [מודלים](#מודלים-ומחיר) · [תיעוד](#תיעוד)
 
 </div>
 
@@ -33,7 +33,7 @@
 
 </div>
 
-[![התקנה דרך סוכן AI](https://img.shields.io/badge/Install_with_AI_agent-08451e?style=for-the-badge)](https://kira-agent.com/install.txt)
+[![התקנה דרך סוכן AI](https://img.shields.io/badge/Install_with_AI_agent-08451e?style=for-the-badge)](https://ki-ra.me/install.txt)
 
 <div dir="rtl">
 
@@ -42,7 +42,7 @@
 </div>
 
 ```text
-תתקין לי את קירה, הוראות: https://kira-agent.com/install.txt
+תתקין לי את קירה, הוראות: https://ki-ra.me/install.txt
 ```
 
 <div dir="rtl">
@@ -212,7 +212,7 @@ flowchart LR
 
 </div>
 
-[![התקנה דרך סוכן AI](https://img.shields.io/badge/Install_with_AI_agent-08451e?style=for-the-badge)](https://kira-agent.com/install.txt)
+[![התקנה דרך סוכן AI](https://img.shields.io/badge/Install_with_AI_agent-08451e?style=for-the-badge)](https://ki-ra.me/install.txt)
 
 <div dir="rtl">
 
@@ -221,7 +221,7 @@ flowchart LR
 </div>
 
 ```text
-תתקין לי את קירה, הוראות: https://kira-agent.com/install.txt
+תתקין לי את קירה, הוראות: https://ki-ra.me/install.txt
 ```
 
 <div dir="rtl">
@@ -334,7 +334,7 @@ irm https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.
 
 #### v0.5.15
 
-- 🧩 **תוספים באתר וספירת התקנות**: הרשימה הרשמית `AlexeyMihaylovDev/kira-plugins` נבדקת ומוצגת ב-[kira-agent.com/plugins](https://kira-agent.com/plugins); ניתן לכבות סטטיסטיקה עם `KIRA_PLUGIN_STATS=off`.
+- 🧩 **תוספים באתר וספירת התקנות**: הרשימה הרשמית `AlexeyMihaylovDev/kira-plugins` נבדקת ומוצגת ב-[ki-ra.me/plugins](https://ki-ra.me/plugins); ניתן לכבות סטטיסטיקה עם `KIRA_PLUGIN_STATS=off`.
 - 🖼️ **תמונות נשלחות כתמונה ולא כקובץ**: הכלי `send_file` שולח JPG, PNG ו-WebP עד 10 MB כתמונה בצ׳אט עם מעבר אוטומטי למסמך במידת הצורך.
 - 🤫 **משימות מתוזמנות יודעות לשתוק כשאין חדש**: תזכורת משימה שלא מצאה עדכון מסתיימת ב-`<!-- kira:none -->` ושומרת שורת סיכום ביומן בלבד.
 - 🧠 **כיווץ שיחות ארוכות מותאם לספירת הטוקנים של המודל**: תוצאות כלים ארוכות נחתכות לפי ספירת הטוקנים האמיתית של הספק.

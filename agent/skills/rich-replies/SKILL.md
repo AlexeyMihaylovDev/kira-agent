@@ -143,7 +143,7 @@ one-word choices (yes/no) share one row.
 ```
 Открыть инструкцию к обзору дня или скопировать команду входа на сервер?
 
-<tg-button-row><tg-button type="url" url="https://kira-agent.com/docs">Документация</tg-button></tg-button-row>
+<tg-button-row><tg-button type="url" url="https://ki-ra.me/docs">Документация</tg-button></tg-button-row>
 Как настроить обзор дня.
 
 <tg-button-row><tg-button type="copy_text" text="ssh c1">Скопировать</tg-button></tg-button-row>

@@ -10,27 +10,27 @@ curl -fsSL https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/i
 
 ## Docs
 
-- [Install with an AI agent](https://kira-agent.com/install.txt): Instructions for an agent to install or repair Kira for the person
-- [Use cases](https://kira-agent.com/use-cases.md): Who runs Kira and for what — scenarios for business owners, specialists, executives and everyday life
-- [Install](https://kira-agent.com/install.md): One command on a fresh Ubuntu VPS — requirements, what install.sh does, flags, and the bot's first message
-- [Configuration](https://kira-agent.com/configuration.md): Every .env variable and the setup wizard (`kira config`)
-- [Memory](https://kira-agent.com/memory.md): The layered vault — daily transcripts, nightly rollups, typed cards, CORE.md, BM25 + graph search
-- [Security & privacy](https://kira-agent.com/security.md): Inbound injection screening, outbound secret redaction, fail-closed user allowlist
-- [Providers & cost](https://kira-agent.com/providers.md): Every external service Kira talks to, with real prices — models, transcription, vision, search
-- [Deploy](https://kira-agent.com/deploy.md): Two systemd user services, two watchdog timers, and seven in-process Eve schedules, plus long polling, updates, and backups
-- [Schedules](https://kira-agent.com/schedules.md): What runs on its own, the fact every run leaves in data/jobs.json, the agent waking up with it, and what happens when the agent cannot wake
-- [Command reference](https://kira-agent.com/cli.md): Telegram slash commands and the `kira` CLI
-- [Settings menu](https://kira-agent.com/menu.md): The `/menu` hub — screen map, what applies instantly vs on restart, key intake, character test, memory interview
-- [Reminders](https://kira-agent.com/reminders.md): Asking Kira to remind you - one-time and repeating, one firing with two branches (code sends the text, agent checks delivery), the minute dispatcher, failed delivery, limits
-- [Extending](https://kira-agent.com/extending.md): Add skills, MCP connections, and custom tools
-- [Plugins](https://kira-agent.com/plugins.md): Agent Plugins folders - install from a Marketplace, git or a folder, enabled vs trusted, writing skills, an eve Extension, MCP servers and services, and the accepted risk
-- [Trace](https://kira-agent.com/trace.md): The turn journal - the event schema, the catalogue, how to stitch one turn, retention and the content toggle
-- [FAQ](https://kira-agent.com/faq.md): Short answers on cost, models, privacy, and Obsidian
-- [Troubleshooting](https://kira-agent.com/troubleshooting.md): Diagnosing a silent bot, failed timers, and provider errors
+- [Install with an AI agent](https://ki-ra.me/install.txt): Instructions for an agent to install or repair Kira for the person
+- [Use cases](https://ki-ra.me/use-cases.md): Who runs Kira and for what — scenarios for business owners, specialists, executives and everyday life
+- [Install](https://ki-ra.me/install.md): One command on a fresh Ubuntu VPS — requirements, what install.sh does, flags, and the bot's first message
+- [Configuration](https://ki-ra.me/configuration.md): Every .env variable and the setup wizard (`kira config`)
+- [Memory](https://ki-ra.me/memory.md): The layered vault — daily transcripts, nightly rollups, typed cards, CORE.md, BM25 + graph search
+- [Security & privacy](https://ki-ra.me/security.md): Inbound injection screening, outbound secret redaction, fail-closed user allowlist
+- [Providers & cost](https://ki-ra.me/providers.md): Every external service Kira talks to, with real prices — models, transcription, vision, search
+- [Deploy](https://ki-ra.me/deploy.md): Two systemd user services, two watchdog timers, and seven in-process Eve schedules, plus long polling, updates, and backups
+- [Schedules](https://ki-ra.me/schedules.md): What runs on its own, the fact every run leaves in data/jobs.json, the agent waking up with it, and what happens when the agent cannot wake
+- [Command reference](https://ki-ra.me/cli.md): Telegram slash commands and the `kira` CLI
+- [Settings menu](https://ki-ra.me/menu.md): The `/menu` hub — screen map, what applies instantly vs on restart, key intake, character test, memory interview
+- [Reminders](https://ki-ra.me/reminders.md): Asking Kira to remind you - one-time and repeating, one firing with two branches (code sends the text, agent checks delivery), the minute dispatcher, failed delivery, limits
+- [Extending](https://ki-ra.me/extending.md): Add skills, MCP connections, and custom tools
+- [Plugins](https://ki-ra.me/plugins.md): Agent Plugins folders - install from a Marketplace, git or a folder, enabled vs trusted, writing skills, an eve Extension, MCP servers and services, and the accepted risk
+- [Trace](https://ki-ra.me/trace.md): The turn journal - the event schema, the catalogue, how to stitch one turn, retention and the content toggle
+- [FAQ](https://ki-ra.me/faq.md): Short answers on cost, models, privacy, and Obsidian
+- [Troubleshooting](https://ki-ra.me/troubleshooting.md): Diagnosing a silent bot, failed timers, and provider errors
 
 ## Optional
 
 - [README (Russian)](https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/README.ru.md): Full project README in Russian
-- [Design philosophy](https://kira-agent.com/philosophy.md): Why most new behaviour becomes a skill instead of code
-- [Tech debt](https://kira-agent.com/tech-debt.md): Known gaps and deliberately deferred decisions
+- [Design philosophy](https://ki-ra.me/philosophy.md): Why most new behaviour becomes a skill instead of code
+- [Tech debt](https://ki-ra.me/tech-debt.md): Known gaps and deliberately deferred decisions
 - [Changelog](https://github.com/AlexeyMihaylovDev/kira-agent/blob/main/CHANGELOG.md): Release history

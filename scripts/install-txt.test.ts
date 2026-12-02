@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
-const INSTALL_URL = "https://kira-agent.com/install.txt";
+const INSTALL_URL = "https://ki-ra.me/install.txt";
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 const phrases = {
   en: `Install Kira for me, instructions: ${INSTALL_URL}`,
@@ -79,7 +79,7 @@ for (const lang of ["en", "ru", "he"] as const) {
     assert.equal(read(readme).split(phrase).length - 1, 2);
     assert.equal(
       read(readme).match(
-        /\[!\[.*?\]\(https:\/\/img\.shields\.io\/badge\/.*?style=for-the-badge\)\]\(https:\/\/kira-agent\.com\/install\.txt\)/gu,
+        /\[!\[.*?\]\(https:\/\/img\.shields\.io\/badge\/.*?style=for-the-badge\)\]\(https:\/\/ki-ra\.me\/install\.txt\)/gu,
       )?.length,
       2,
     );

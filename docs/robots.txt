@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kira-agent.com/sitemap.xml
+Sitemap: https://ki-ra.me/sitemap.xml

@@ -1,13 +1,13 @@
 /**
  * Install count: after a plugin from the default Marketplace is installed, Kira tells
- * kira-agent.com its name, and nothing else (ADR-0029).
+ * ki-ra.me its name, and nothing else (ADR-0029).
  *
  * The whole request is spelled here so that what leaves the machine can be read in one
  * place: one POST, one JSON field, no identifier of the installation. It is the last
  * thing an install does, it waits a bounded time, and it cannot fail the install -
  * every error is swallowed and reported as `false`.
  */
-export const INSTALL_COUNT_URL = "https://kira-agent.com/api/plugins/installs";
+export const INSTALL_COUNT_URL = "https://ki-ra.me/api/plugins/installs";
 
 /** How long the end of `kira plugin add` may wait for a site that does not answer. */
 export const INSTALL_COUNT_TIMEOUT_MS = 2500;

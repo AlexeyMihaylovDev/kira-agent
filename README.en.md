@@ -17,7 +17,7 @@
 [![Zero-Trust Gateway](https://img.shields.io/badge/security-Zero--Trust_Policy_Gateway-08451e)](services/policy-gateway)
 [![Node 24](https://img.shields.io/badge/node->=24-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 
-[Site](https://kira-agent.com) · [Use cases](#why-people-run-kira) · [Memory](#the-memory-tree) · [Zero-Trust Security](#security--zero-trust-policy-gateway) · [Install](#install) · [Providers](#providers--cost) · [Docs](#documentation)
+[Site](https://ki-ra.me) · [Use cases](#why-people-run-kira) · [Memory](#the-memory-tree) · [Zero-Trust Security](#security--zero-trust-policy-gateway) · [Install](#install) · [Providers](#providers--cost) · [Docs](#documentation)
 
 </div>
 
@@ -25,12 +25,12 @@
 
 **Kira (`kira-agent`)** is a self-hosted personal AI assistant in Telegram with layered long-term memory stored in a plain-Markdown Obsidian-compatible vault you own. Voice notes from the car, photos, PDFs/spreadsheets, forwarded messages and decisions become structured cards Kira remembers months later — protected by a **Zero-Trust Policy Gateway** for Gmail, Google Workspace, personal Telegram and server commands.
 
-[![Install with AI agent](https://img.shields.io/badge/Install_with_AI_agent-08451e?style=for-the-badge)](https://kira-agent.com/install.txt)
+[![Install with AI agent](https://img.shields.io/badge/Install_with_AI_agent-08451e?style=for-the-badge)](https://ki-ra.me/install.txt)
 
 Paste this into Claude Code, Codex or Claude Desktop:
 
 ```text
-Install Kira for me, instructions: https://kira-agent.com/install.txt
+Install Kira for me, instructions: https://ki-ra.me/install.txt
 ```
 
 Or install directly on **Linux, macOS, Docker or Windows**:
@@ -112,12 +112,12 @@ Kira enforces **Zero Trust toward the LLM itself** via `services/policy-gateway`
 
 ## Install
 
-[![Install with AI agent](https://img.shields.io/badge/Install_with_AI_agent-08451e?style=for-the-badge)](https://kira-agent.com/install.txt)
+[![Install with AI agent](https://img.shields.io/badge/Install_with_AI_agent-08451e?style=for-the-badge)](https://ki-ra.me/install.txt)
 
 Ask Claude Code, Codex or Claude Desktop to install Kira:
 
 ```text
-Install Kira for me, instructions: https://kira-agent.com/install.txt
+Install Kira for me, instructions: https://ki-ra.me/install.txt
 ```
 
 - **Linux / macOS:** `curl -fsSL https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.sh | bash`

@@ -633,7 +633,7 @@ export function createPluginInstallCommands(
   }
 
   /**
-   * Счёт установок: имя плагина из списка по умолчанию уходит на kira-agent.com, и больше
+   * Счёт установок: имя плагина из списка по умолчанию уходит на ki-ra.me, и больше
    * ничего (ADR-0029). Здесь решается, уходит ли оно; сам запрос делает вызывающий после
    * того, как владелец прочёл строку. Плагин к этому шагу уже стоит, поэтому отсюда ничего
    * не бросается: не прочиталась настройка или кэш списка — счёта нет, установка остаётся.
@@ -666,8 +666,8 @@ export function createPluginInstallCommands(
     if (!countSwitchedOn()) return null;
     return {
       notice: translate(
-        `install count: sending the name ${name} to kira-agent.com, nothing else — KIRA_PLUGIN_STATS=off in .env turns this off`,
-        `счёт установок: на kira-agent.com уходит имя ${name}, и больше ничего — выключить: KIRA_PLUGIN_STATS=off в .env`,
+        `install count: sending the name ${name} to ki-ra.me, nothing else — KIRA_PLUGIN_STATS=off in .env turns this off`,
+        `счёт установок: на ki-ra.me уходит имя ${name}, и больше ничего — выключить: KIRA_PLUGIN_STATS=off в .env`,
       ),
       // Между строкой и запросом по тапу стоит доставка сообщения в Telegram: выключатель,
       // поставленный за это время, ещё слышен.
