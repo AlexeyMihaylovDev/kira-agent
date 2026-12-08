@@ -538,3 +538,90 @@ void test("POISON usage skips arbitrary JSON scalars and arrays, seed 20261016",
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+void test("Russian usage formatting covers last, windowed, by-model, by-source and plurals", () => {
+  assert.equal(
+    formatUsageReport({ window: "last", last: null }, "ru"),
+    "Расход пока не записан.",
+  );
+  assert.equal(
+    formatUsageReport({ window: "today", totals: { steps: 0 } }, "ru"),
+    "Сегодня: расхода нет.",
+  );
+
+  const last = summarize(
+    [
+      step({
+        turnId: "t1",
+        in: 1200,
+        out: 300,
+        cacheRead: 500,
+        total: 1500,
+        model: "claude-haiku-5-5",
+        source: "channel:telegram",
+      }),
+      step({
+        turnId: "t1#helper",
+        subagent: "helper",
+        in: 100,
+        out: 20,
+        total: 120,
+        model: "claude-haiku-5-5",
+      }),
+    ],
+    { window: "last" },
+  );
+  assert.deepEqual(formatUsageReport(last, "ru").split("\n"), [
+    "Последний ход: 1 620 токенов (+субагент helper)",
+    "контекст 1 200 · вывод 320 · кэш 500",
+    "2 шага · claude-haiku-5-5 · чат",
+  ]);
+
+  const multi = summarize(
+    [
+      step({
+        ts: "2026-08-15T10:00:00Z",
+        turnId: "t1",
+        in: 10,
+        out: 2,
+        total: 12,
+        model: "m1",
+        source: "channel:telegram",
+      }),
+      step({
+        ts: "2026-08-15T11:00:00Z",
+        turnId: "t2",
+        in: 20,
+        out: 3,
+        total: 23,
+        model: "m2",
+        source: "http",
+      }),
+    ],
+    { window: "today", now: Date.parse("2026-08-15T12:00:00Z"), tz: "UTC" },
+  );
+  assert.deepEqual(formatUsageReport(multi, "ru").split("\n"), [
+    "Сегодня: 35 токенов (вход 30 / вывод 5) · 2 хода",
+    "Источники:",
+    "• фон: 23",
+    "• чат: 12",
+    "Модели:",
+    "• m2: 23",
+    "• m1: 12",
+  ]);
+
+  const byModel = summarize(
+    [
+      step({ turnId: "t1", total: 21, model: "m1" }),
+      step({ turnId: "t2", total: 2, model: "m1" }),
+      step({ turnId: "t3", total: 1, model: "m1" }),
+      step({ turnId: "t4", total: 5, model: "m1" }),
+      step({ turnId: "t5", total: 3, model: "m1" }),
+    ],
+    { window: "by-model", tz: "UTC" },
+  );
+  assert.match(
+    formatUsageReport(byModel, "ru"),
+    /^По моделям с 2026-07-31 \(всего 32 токена\):\n• m1: 32 токена \(5 ходов\)$/u,
+  );
+});

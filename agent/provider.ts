@@ -173,15 +173,65 @@ function wireSessionId(sessionId?: string): string {
   return id.length > 0 ? id : PROCESS_SESSION_ID;
 }
 
-/** Заголовки клиента для активного провайдера. Требует их только Go; остальным — ничего. */
+/** Разбирает CUSTOM_HEADERS: JSON-объект {"k":"v"} или список k:v через запятую/точку с запятой. */
+export function parseCustomHeaders(
+  raw: string | undefined,
+): Record<string, string> | undefined {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return undefined;
+  const headers: Record<string, string> = {};
+  if (trimmed.startsWith("{")) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch (error) {
+      throw new Error(
+        `CUSTOM_HEADERS must be valid JSON or name:value pairs: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      );
+    }
+    if (!isRecord(parsed)) {
+      throw new Error("CUSTOM_HEADERS JSON must be a plain object");
+    }
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value !== "string") continue;
+      const name = key.trim();
+      const val = value.trim();
+      if (name && val) headers[name] = val;
+    }
+  } else {
+    for (const segment of trimmed.split(/[,;]/u)) {
+      const part = segment.trim();
+      if (!part) continue;
+      const idx = part.indexOf(":");
+      if (idx <= 0) continue;
+      const name = part.slice(0, idx).trim();
+      const val = part.slice(idx + 1).trim();
+      if (name && val) headers[name] = val;
+    }
+  }
+  return Object.keys(headers).length > 0 ? headers : undefined;
+}
+
+const customHeaders =
+  selected.name === "custom"
+    ? parseCustomHeaders(process.env.CUSTOM_HEADERS)
+    : undefined;
+
+/** Заголовки клиента для активного провайдера (Go и custom с CUSTOM_HEADERS). */
 export function providerRequestHeaders(
   sessionId?: string,
 ): Record<string, string> | undefined {
-  if (providerName !== "opencode") return undefined;
-  return {
-    "x-opencode-session": wireSessionId(sessionId),
-    "user-agent": KIRA_USER_AGENT,
-  };
+  if (providerName === "opencode") {
+    return {
+      "x-opencode-session": wireSessionId(sessionId),
+      "user-agent": KIRA_USER_AGENT,
+    };
+  }
+  if (providerName === "custom") {
+    return customHeaders ? { ...customHeaders } : undefined;
+  }
+  return undefined;
 }
 
 // AI SDK ставит свой User-Agent (`ai/… ai-sdk/… runtime/node.js`) поверх заголовков
@@ -884,10 +934,12 @@ function makeBareTextModel(
       providerConfig.opencodeProtocol!,
       sessionId,
     );
+  const headers = providerRequestHeaders(sessionId);
   return createOpenAICompatible({
     name: `kira-${providerName}`,
     baseURL: providerConfig.baseURL,
     apiKey: providerConfig.apiKey,
+    ...(headers ? { headers } : {}),
     // Без этого стрим OpenAI-совместимых провайдеров НЕ несёт usage (нет stream_options:
     // {include_usage:true}) → событие step.completed приходит без поля usage, и учёт токенов
     // (agent/hooks/usage.ts) пуст. Включаем, чтобы провайдер отдавал расход в финальном чанке.

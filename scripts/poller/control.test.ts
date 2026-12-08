@@ -70,6 +70,7 @@ type ControlModule = {
   TELEGRAM_EVE_CALLBACK_PREFIXES: readonly string[];
   TAP_CONTEXT_LIMIT: number;
   tapContextText: (message: Record<string, unknown> | undefined) => string;
+  registerBotCommands: (lang?: "en" | "ru") => Promise<void>;
 };
 type RunStatusModule = {
   setChatStatus: (chatKey: string, patch: Record<string, unknown>) => void;
@@ -146,6 +147,7 @@ const {
   TAP_CONTEXT_LIMIT,
   tapContextText,
   TELEGRAM_EVE_CALLBACK_PREFIXES,
+  registerBotCommands,
 } = controlModule as ControlModule;
 const status = runStatusModule as RunStatusModule;
 const { flows } = wizardsModule as WizardsModule;
@@ -1757,7 +1759,7 @@ test("/usage names the reason when the log cannot be summarized", async () => {
   try {
     await withBotApi(botOk, async (calls) => {
       assert.equal(await handleControl(textUpdate(1012, "/usage")), true);
-      assert.match(sentTexts(calls), /Couldn't read the usage log: /u);
+      assert.match(sentTexts(calls), /Не удалось прочитать лог расхода: /u);
     });
   } finally {
     rmSync(usageLog, { force: true });
@@ -1771,7 +1773,7 @@ test("/usage skips non-object rows and replies with an empty report", async () =
   try {
     await withBotApi(botOk, async (calls) => {
       assert.equal(await handleControl(textUpdate(1012, "/usage")), true);
-      assert.match(sentTexts(calls), /No usage logged yet\./u);
+      assert.match(sentTexts(calls), /Расход пока не записан\./u);
       assert.equal(readFileSync(usageLog, "utf8"), raw);
     });
   } finally {
@@ -3326,4 +3328,26 @@ test("native stop is handled before admission and leaves the next turn and compa
   assert.equal(status.getChatStatus("7:")?.wasCancelled, undefined);
   assert.deepEqual(replies, []);
   assert.deepEqual(acks, []);
+});
+
+test("registerBotCommands publishes Kira's active language as default and clears client overrides", async () => {
+  await withBotApi(botOk, async (calls) => {
+    await registerBotCommands();
+    assert.deepEqual(
+      calls.map((call) => call.method),
+      ["setMyCommands", "deleteMyCommands", "deleteMyCommands"],
+    );
+    const setCall = calls[0];
+    assert.equal(setCall.body.language_code, undefined);
+    const commands = setCall.body.commands as Array<{
+      command: string;
+      description: string;
+    }>;
+    assert.equal(commands[0]?.command, "menu");
+    assert.equal(commands[0]?.description, "меню настроек");
+    assert.deepEqual(
+      calls.slice(1).map((call) => call.body.language_code),
+      ["ru", "en"],
+    );
+  });
 });

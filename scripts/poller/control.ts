@@ -1,6 +1,6 @@
 import { TELEGRAM_COMPACT_ROUTE } from "#lib/telegram-compact-route.ts";
 import { localChannelUrl } from "#lib/telegram-cancel-route.ts";
-import { botCommands, helpText, startText, tr } from "#lib/i18n.ts";
+import { botCommands, getLang, helpText, startText, tr } from "#lib/i18n.ts";
 import {
   resetTargetForControl,
   type TelegramResetTarget,
@@ -447,18 +447,20 @@ const menu = createMenu({
     handleModelCmd,
     handleThinkCmd,
     handleUpdateCheck,
+    onLangChange: (lang: "en" | "ru") => registerBotCommands(lang),
   },
 });
 
-// setMyCommands: синее командное меню Telegram из общей таблицы COMMANDS (default=en +
-// language_code:"ru"). Идемпотентно, зовётся на каждом старте моста; ошибки нефатальны.
-async function registerBotCommands() {
+// setMyCommands: синее командное меню Telegram из общей таблицы COMMANDS всегда следует
+// выбранному языку Киры (getLang() / явному lang из /menu). Сбрасываем language_code:"ru"/"en",
+// чтобы клиент Telegram в любом системном языке показывал меню на языке Киры.
+async function registerBotCommands(lang?: "en" | "ru") {
+  const activeLang = lang ?? getLang();
   try {
-    await tg("setMyCommands", { commands: botCommands("en") });
-    await tg("setMyCommands", {
-      commands: botCommands("ru"),
-      language_code: "ru",
-    });
+    await tg("setMyCommands", { commands: botCommands(activeLang) });
+    for (const code of ["ru", "en"] as const) {
+      await tg("deleteMyCommands", { language_code: code }).catch(() => {});
+    }
   } catch (e: unknown) {
     log("setMyCommands failed:", errorDetails(e).message);
   }
@@ -1402,9 +1404,12 @@ function usageReportText(text: string): string {
       now: Date.now(),
       tz: process.env.ASSISTANT_TIMEZONE,
     });
-    return formatUsageReport(agg);
+    return formatUsageReport(agg, getLang());
   } catch (e: unknown) {
-    return "Couldn't read the usage log: " + errorMessage(e);
+    return (
+      tr("Couldn't read the usage log: ", "Не удалось прочитать лог расхода: ") +
+      errorMessage(e)
+    );
   }
 }
 

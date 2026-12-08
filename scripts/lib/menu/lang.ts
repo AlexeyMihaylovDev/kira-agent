@@ -10,7 +10,10 @@ type Lang = "en" | "ru";
 type MenuState = { page: number };
 type MenuContext = {
   lang: Lang;
-  deps: { envPath: string };
+  deps: {
+    envPath: string;
+    onLangChange?: (lang: Lang) => Promise<void> | void;
+  };
   getLang: () => Lang;
   tr: (english: string, russian: string) => string;
   show: (state: MenuState, screen: string) => Promise<void>;
@@ -39,6 +42,11 @@ export default {
       await upsertEnv(ctx.deps.envPath, { AGENT_LANGUAGE: v });
     } catch {
       // .env недоступен — язык всё равно сменится через settings.json; не падаем.
+    }
+    try {
+      await ctx.deps.onLangChange?.(v);
+    } catch {
+      // Обновление команд Telegram нефатально: язык интерфейса уже переключён.
     }
     ctx.lang = v; // обновляем снимок -> root перерисуется уже на новом языке
     st.page = 0;

@@ -921,6 +921,69 @@ await test("не-Go провайдер заголовков Go не шлёт", a
   assert.notEqual(headers.get("user-agent"), ollama.KIRA_USER_AGENT);
 });
 
+async function loadCustomHeadersProvider(
+  customHeaders: string | undefined,
+  tag: string,
+): Promise<ProviderModule> {
+  const env = {
+    MODEL_PROVIDER: "custom",
+    CUSTOM_BASE_URL: "https://custom.example/v1",
+    CUSTOM_MODEL: "test-model",
+    CUSTOM_API_KEY: "sk-test",
+    CUSTOM_HEADERS: customHeaders,
+  };
+  const previous = Object.fromEntries(
+    Object.keys(env).map((key) => [key, process.env[key]]),
+  );
+  for (const [key, value] of Object.entries(env)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  try {
+    const specifier = `./provider.ts?provider=custom-headers-${tag}`;
+    const loaded: unknown = await import(specifier);
+    return loaded as ProviderModule;
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+await test("custom-провайдер отправляет CUSTOM_HEADERS (name:value и JSON) и игнорирует пустые", async (t) => {
+  const kv = await loadCustomHeadersProvider(
+    "anthropic-workspace-id:wrkspc_test123",
+    "kv",
+  );
+  assert.deepEqual(kv.providerRequestHeaders(), {
+    "anthropic-workspace-id": "wrkspc_test123",
+  });
+  const kvHeaders = await requestHeadersOf(
+    t,
+    kv.makeTextModel({ chatModelSeesImages: blindToImages }),
+  );
+  assert.equal(kvHeaders.get("anthropic-workspace-id"), "wrkspc_test123");
+
+  const json = await loadCustomHeadersProvider(
+    '{"anthropic-workspace-id":"wrkspc_json","x-extra":"1"}',
+    "json",
+  );
+  assert.deepEqual(json.providerRequestHeaders(), {
+    "anthropic-workspace-id": "wrkspc_json",
+    "x-extra": "1",
+  });
+  const jsonHeaders = await requestHeadersOf(
+    t,
+    json.makeTextModel({ chatModelSeesImages: blindToImages }),
+  );
+  assert.equal(jsonHeaders.get("anthropic-workspace-id"), "wrkspc_json");
+  assert.equal(jsonHeaders.get("x-extra"), "1");
+
+  const empty = await loadCustomHeadersProvider("   ", "empty");
+  assert.equal(empty.providerRequestHeaders(), undefined);
+});
+
 await test(`ID сессии уходит как есть, пустой заменяется ID процесса (seed ${SESSION_HEADER_SEED})`, async () => {
   const go = await loadOpencodeProvider();
   const processId = go.providerRequestHeaders()?.["x-opencode-session"] ?? "";

@@ -118,12 +118,18 @@ test("kira-core has no direct internet: internal network only, outbound via kira
 
 test("the image ships no curl", () => {
   const dockerfile = read("Dockerfile");
-  const install =
-    /apt-get install[\s\S]*?&& rm -rf/u.exec(dockerfile)?.[0] ?? "";
-  assert.ok(install, "apt-get install block not found");
-  assert.doesNotMatch(install, /\bcurl\b/u);
+  const withoutComments = dockerfile.replace(/^#.*$/gmu, "");
+  const installBlocks = [
+    ...withoutComments.matchAll(
+      /^RUN\s+(?:[^\n]*\\\n)*[^\n]*(?:apk add|apt-get install)(?:[^\n]*\\\n)*[^\n]*/gmu,
+    ),
+  ].map((m) => m[0]);
+  assert.ok(installBlocks.length > 0, "package install block not found");
+  for (const block of installBlocks) {
+    assert.doesNotMatch(block, /\bcurl\b/u);
+  }
   assert.doesNotMatch(
-    dockerfile.replace(/^#.*$/gmu, ""),
+    withoutComments,
     /\bcurl\s+-/u,
     "no curl invocations outside comments",
   );

@@ -464,6 +464,8 @@ function summarizeWindow(
   };
 }
 
+type UsageLang = "en" | "ru";
+
 const WINDOW_LABEL: Record<UsageWindow, string> = {
   last: "Last turn",
   today: "Today",
@@ -472,6 +474,14 @@ const WINDOW_LABEL: Record<UsageWindow, string> = {
   "by-model": "By model",
   "by-source": "By source",
 };
+const WINDOW_LABEL_RU: Record<UsageWindow, string> = {
+  last: "Последний ход",
+  today: "Сегодня",
+  week: "За 7 дней",
+  month: "За этот месяц",
+  "by-model": "По моделям",
+  "by-source": "По источникам",
+};
 const SOURCE_LABEL: Record<string, string> = {
   telegram: "chat",
   http: "background",
@@ -479,26 +489,70 @@ const SOURCE_LABEL: Record<string, string> = {
   // Ход Киры называет свой вид (заголовок x-kira-turn): строка — его вид словом глоссария.
   ...Object.fromEntries(REMINDER_TURN_KINDS.map((kind) => [kind, kind])),
 };
+const SOURCE_LABEL_RU: Record<string, string> = {
+  telegram: "чат",
+  http: "фон",
+  unknown: "другое",
+  ...Object.fromEntries(REMINDER_TURN_KINDS.map((kind) => [kind, kind])),
+};
 // channel.kind приходит как "channel:telegram" (канал) или "http" (eve/client) — нормализуем.
-const sourceLabel = (key: unknown): string => {
+const sourceLabel = (key: unknown, lang: UsageLang = "en"): string => {
   // eslint-disable-next-line @typescript-eslint/no-base-to-string -- Preserve the declaration-era formatter's permissive String coercion.
   const normalized = String(key ?? "").replace(/^channel:/, "");
-  return SOURCE_LABEL[normalized] || normalized || "other";
+  const table = lang === "ru" ? SOURCE_LABEL_RU : SOURCE_LABEL;
+  return (
+    table[normalized] || normalized || (lang === "ru" ? "другое" : "other")
+  );
 };
 const num = (value: number | undefined): string =>
   String(value ?? 0).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 const plural = (value: number, word: string): string =>
   `${num(value)} ${word}${value === 1 ? "" : "s"}`;
+const pluralRu = (
+  value: number,
+  one: string,
+  few: string,
+  many: string,
+): string => {
+  const n = Math.abs(Math.trunc(value));
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  const word =
+    mod10 === 1 && mod100 !== 11
+      ? one
+      : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+        ? few
+        : many;
+  return `${num(value)} ${word}`;
+};
 
-export function formatUsageReport(aggregate: UsageSummary): string;
-export function formatUsageReport(aggregate: Record<string, unknown>): string;
+export function formatUsageReport(
+  aggregate: UsageSummary,
+  lang?: UsageLang,
+): string;
+export function formatUsageReport(
+  aggregate: Record<string, unknown>,
+  lang?: UsageLang,
+): string;
 export function formatUsageReport(
   aggregate: UsageSummary | Record<string, unknown>,
+  lang: UsageLang = "en",
 ): string {
   const summary = aggregate as UsageSummary;
+  const isRu = lang === "ru";
   if (summary.window === "last") {
-    if (!summary.last) return "No usage logged yet.";
+    if (!summary.last)
+      return isRu ? "Расход пока не записан." : "No usage logged yet.";
     const last = summary.last;
+    if (isRu) {
+      const subagent = last.subagent ? ` (+субагент ${last.subagent})` : "";
+      return [
+        `Последний ход: ${pluralRu(last.total, "токен", "токена", "токенов")}${subagent}`,
+        `контекст ${last.contextFromSubagent ? "~" : ""}${num(last.in)}${last.contextFromSubagent ? " (шаг субагента)" : ""}` +
+          ` · вывод ${num(last.out)}${last.cacheRead ? ` · кэш ${num(last.cacheRead)}` : ""}`,
+        `${pluralRu(last.steps, "шаг", "шага", "шагов")} · ${last.model} · ${sourceLabel(last.source, "ru")}`,
+      ].join("\n");
+    }
     const subagent = last.subagent ? ` (+subagent ${last.subagent})` : "";
     return [
       `Last turn: ${num(last.total)} tokens${subagent}`,
@@ -508,7 +562,19 @@ export function formatUsageReport(
     ].join("\n");
   }
   if (summary.window === "by-model" || summary.window === "by-source") {
-    if (!summary.rows.length) return "No usage logged yet.";
+    if (!summary.rows.length)
+      return isRu ? "Расход пока не записан." : "No usage logged yet.";
+    if (isRu) {
+      const lines = summary.rows.map(
+        (row) =>
+          `• ${summary.window === "by-source" ? sourceLabel(row.key, "ru") : row.key}: ${pluralRu(row.total, "токен", "токена", "токенов")} (${pluralRu(row.turns, "ход", "хода", "ходов")})`,
+      );
+      const since = summary.since ? ` с ${summary.since}` : "";
+      return [
+        `${WINDOW_LABEL_RU[summary.window]}${since} (всего ${pluralRu(summary.totals.total, "токен", "токена", "токенов")}):`,
+        ...lines,
+      ].join("\n");
+    }
     const lines = summary.rows.map(
       (row) =>
         `• ${summary.window === "by-source" ? sourceLabel(row.key) : row.key}: ${num(row.total)} tokens (${plural(row.turns, "turn")})`,
@@ -522,7 +588,28 @@ export function formatUsageReport(
     ].join("\n");
   }
   const total = summary.totals;
-  if (!total.steps) return `${WINDOW_LABEL[summary.window]}: no usage.`;
+  if (!total.steps) {
+    return isRu
+      ? `${WINDOW_LABEL_RU[summary.window]}: расхода нет.`
+      : `${WINDOW_LABEL[summary.window]}: no usage.`;
+  }
+  if (isRu) {
+    const from = summary.since ? ` с ${summary.since}` : "";
+    const output = [
+      `${WINDOW_LABEL_RU[summary.window]}${from}: ${pluralRu(total.total, "токен", "токена", "токенов")} (вход ${num(total.in)} / вывод ${num(total.out)}) · ${pluralRu(total.turns, "ход", "хода", "ходов")}`,
+    ];
+    if (summary.bySource.length > 1) {
+      output.push("Источники:");
+      for (const row of summary.bySource)
+        output.push(`• ${sourceLabel(row.key, "ru")}: ${num(row.total)}`);
+    }
+    if (summary.byModel.length > 1) {
+      output.push("Модели:");
+      for (const row of summary.byModel)
+        output.push(`• ${row.key}: ${num(row.total)}`);
+    }
+    return output.join("\n");
+  }
   // Та же пометка, что и у lifetime-окон: лог подрезается по размеру, и «This month»
   // без даты читался бы как «весь месяц», хотя старых строк уже нет.
   const from = summary.since ? ` since ${summary.since}` : "";

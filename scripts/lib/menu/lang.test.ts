@@ -32,7 +32,10 @@ interface MenuState {
 
 interface MenuContext {
   lang: string;
-  deps: { envPath: string };
+  deps: {
+    envPath: string;
+    onLangChange?: (lang: string) => Promise<void> | void;
+  };
   getLang: () => string;
   tr: (english: string, russian: string) => string;
   show: (state: MenuState, screenId: string) => Promise<void>;
@@ -206,6 +209,35 @@ test("non-selection verbs leave the menu state untouched", async () => {
   assert.equal(context.lang, "ru");
   assert.equal(state.page, 7);
   assert.throws(() => readFileSync(envPath, "utf8"), { code: "ENOENT" });
+
+  rmSync(caseDir, { recursive: true, force: true });
+});
+
+test("language selection invokes onLangChange and still redraws when it rejects", async () => {
+  const caseDir = mkdtempSync(join(tmpdir(), "kira-menu-lang-hook-"));
+  const envPath = join(caseDir, ".env");
+  writeFileSync(envPath, "AGENT_LANGUAGE=ru\n", "utf8");
+  rmSync(settingsPath(), { force: true });
+
+  const changed: string[] = [];
+  let rootRedraws = 0;
+  const context: MenuContext = {
+    ...makeContext("ru", envPath, () => {
+      rootRedraws += 1;
+    }),
+    deps: {
+      envPath,
+      onLangChange: (next) => {
+        changed.push(next);
+        return Promise.reject(new Error("telegram unavailable"));
+      },
+    },
+  };
+
+  await language.on("set", ["en"], { page: 1 }, context);
+  assert.deepEqual(changed, ["en"]);
+  assert.equal(rootRedraws, 1);
+  assert.equal(context.lang, "en");
 
   rmSync(caseDir, { recursive: true, force: true });
 });

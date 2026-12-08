@@ -8,6 +8,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        INSTALL_CLAUDE_CODE: ${INSTALL_CLAUDE_CODE:-false}
+        INSTALL_PANDOC: ${INSTALL_PANDOC:-true}
+        INSTALL_FFMPEG: ${INSTALL_FFMPEG:-false}
     container_name: kira-bootstrap
     user: "0:0"
     restart: "no"
