@@ -147,11 +147,12 @@ flowchart LR
 
 קירה בנויה בגישת **Zero Trust כלפי ה-LLM עצמו** — ההגנה חיה בקוד דטרמיניסטי מחוץ למודל, כך שגם הזיה של המודל או מתקפת Prompt Injection בתוך מייל/אתר לא יכולות למחוק מידע, לשנות את קוד ההגנה או לשלוח הודעות בשמכם ללא לחיצה מפורשת:
 
-| רכיב (Docker / מקומי) | תפקיד                                                              | גישה לסודות                                                                                                   |
-| --------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| **`kira-core`**       | ליבת הסוכן, הזיכרון וה-LLM (`read_only: true`, `KIRA_SAFE_MODE=1`) | מחזיק **רק** ב-`POLICY_AGENT_TOKEN`. ללא `POLICY_ADMIN_TOKEN`, ללא `gateway-secrets/` וללא הרשאת כתיבה לקוד   |
-| **`kira-gateway`**    | שרת MCP ומנוע חוקים (`services/policy-gateway`, 23 כלים מוגנים)    | הבעלים הבלעדי של `gateway-secrets/` (`gws` OAuth, סשן Userbot, מפתחות SSH, `policy.json`) ויומן `audit.jsonl` |
-| **`kira-poller`**     | גשר Long-Polling דטרמיניסטי מול Telegram (**ללא LLM וללא `bash`**) | מאמת `TELEGRAM_ALLOWED_USER_IDS` בצ׳אט פרטי ומאשר פעולות מול השער דרך `POLICY_ADMIN_TOKEN`                    |
+| רכיב (Docker / מקומי) | תפקיד                                                                                                                                                    | גישה לסודות                                                                                                   |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **`kira-core`**       | ליבת הסוכן, הזיכרון וה-LLM (`read_only: true`, `KIRA_SAFE_MODE=1`)                                                                                       | מחזיק **רק** ב-`POLICY_AGENT_TOKEN`. ללא `POLICY_ADMIN_TOKEN`, ללא `gateway-secrets/` וללא הרשאת כתיבה לקוד   |
+| **`kira-gateway`**    | שרת MCP ומנוע חוקים (`services/policy-gateway`, 23 כלים מוגנים)                                                                                          | הבעלים הבלעדי של `gateway-secrets/` (`gws` OAuth, סשן Userbot, מפתחות SSH, `policy.json`) ויומן `audit.jsonl` |
+| **`kira-poller`**     | גשר Long-Polling דטרמיניסטי מול Telegram (**ללא LLM וללא `bash`**)                                                                                       | מאמת `TELEGRAM_ALLOWED_USER_IDS` בצ׳אט פרטי ומאשר פעולות מול השער דרך `POLICY_ADMIN_TOKEN`                    |
+| **`kira-egress`**     | היציאה היחידה של `kira-core` לאינטרנט: פרוקסי עם רשימת כתובות מותרות (`KIRA_EGRESS_ALLOW`) ו-`web_fetch` עם הגנת SSRF; `kira-core` עצמו ברשת פנימית בלבד | ללא סודות, ללא LLM וללא `bash`                                                                                |
 
 ### 4 שכבות ההגנה שעובדות בזמן אמת
 
@@ -168,13 +169,13 @@ flowchart LR
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "approvalTtlSeconds": 600,
   "gmail": {
     "trash": {
-      "mode": "allow_with_limits",
-      "maxPerBurst": 10,
-      "maxPerHour": 40,
+      "mode": "require_approval",
+      "maxPerBurst": 5,
+      "maxPerHour": 20,
       "forbidLabels": ["STARRED", "IMPORTANT"],
       "protectedSenders": ["@bank.co.il", "boss@company.com"]
     },

@@ -24,6 +24,8 @@ services:
       - ./gateway-data:/gateway-data
       - kira-internal-core:/app/.kira-internal/core
       - kira-internal-admin:/app/.kira-internal/admin
+    networks:
+      - kira-internal
 
   # 1. Isolated Policy Gateway — sole owner of ./gateway-secrets (Gmail/gws OAuth,
   #    Telethon userbot session, SSH keys, policy.json) and audit log.
@@ -48,9 +50,40 @@ services:
       - ./gateway-secrets:/gateway-secrets
       - ./gateway-data:/gateway-data
       - kira-internal-admin:/app/.kira-internal/admin:ro
+    networks:
+      - kira-internal
+      - kira-outside
+
+  # 1b. Egress — the ONLY way kira-core reaches the internet (ADR-0005).
+  #     :3128 HTTP/CONNECT proxy that admits only allow-listed hosts (model, Telegram,
+  #     search, voice and embedding APIs + hosts from CUSTOM_BASE_URL / OLLAMA_BASE_URL /
+  #     MEMORY_EMBED_URL / TELEGRAM_WATCH_URL + KIRA_EGRESS_ALLOW), and :8726 web_fetch
+  #     running eve's own tool with its SSRF guard. No secrets, no LLM, no bash.
+  #     Extra hosts: KIRA_EGRESS_ALLOW=github.com,git.example.org:443 in .env.
+  kira-egress:
+    image: kira-agent:latest
+    container_name: kira-egress
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/node_modules/.cache:uid=1001,gid=1001
+    # Only non-secret settings are passed: the allowlist is built here, never by kira-core.
+    environment:
+      KIRA_ROLE: egress
+      CUSTOM_BASE_URL: ${CUSTOM_BASE_URL:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      MEMORY_EMBED_URL: ${MEMORY_EMBED_URL:-}
+      TELEGRAM_WATCH_URL: ${TELEGRAM_WATCH_URL:-}
+      KIRA_EGRESS_ALLOW: ${KIRA_EGRESS_ALLOW:-}
+      KIRA_EGRESS_DEFAULTS: ${KIRA_EGRESS_DEFAULTS:-}
+    networks:
+      - kira-internal
+      - kira-outside
 
   # 2. Kira Core (LLM + tools) — read-only root filesystem, NO POLICY_ADMIN_TOKEN,
-  #    NO ./gateway-secrets, NO admin token volume, NO raw .env file mounted.
+  #    NO ./gateway-secrets, NO admin token volume, NO raw .env file mounted,
+  #    NO direct internet: only the internal network; outbound goes through kira-egress.
   kira-core:
     image: kira-agent:latest
     container_name: kira-core
@@ -60,10 +93,14 @@ services:
         condition: service_completed_successfully
       kira-gateway:
         condition: service_healthy
+      kira-egress:
+        condition: service_healthy
     read_only: true
     tmpfs:
       - /tmp
       - /app/node_modules/.cache:uid=1001,gid=1001
+    networks:
+      - kira-internal
     env_file:
       - .env
     environment:
@@ -82,6 +119,15 @@ services:
       GATEWAY_USERBOT_TOKEN: ""
       TELEGRAM_WEBHOOK_SECRET_TOKEN: ${TELEGRAM_WEBHOOK_SECRET_TOKEN:-}
       ASSISTANT_BEARER: ${ASSISTANT_BEARER:-}
+      # Outbound only via kira-egress (set here, so .env cannot override them).
+      HTTP_PROXY: http://kira-egress:3128
+      HTTPS_PROXY: http://kira-egress:3128
+      http_proxy: http://kira-egress:3128
+      https_proxy: http://kira-egress:3128
+      NO_PROXY: localhost,127.0.0.1,::1,kira-core,kira-gateway,kira-egress
+      no_proxy: localhost,127.0.0.1,::1,kira-core,kira-gateway,kira-egress
+      NODE_USE_ENV_PROXY: "1"
+      KIRA_WEB_FETCH_URL: http://kira-egress:8726
     volumes:
       - ./vault:/app/vault
       - ./data:/app/data
@@ -123,6 +169,15 @@ services:
     volumes:
       - ./data:/app/data
       - kira-internal-admin:/app/.kira-internal/admin:ro
+    networks:
+      - kira-internal
+      - kira-outside
+
+networks:
+  # No route to the internet: kira-core lives only here.
+  kira-internal:
+    internal: true
+  kira-outside: {}
 
 volumes:
   kira-workflow:

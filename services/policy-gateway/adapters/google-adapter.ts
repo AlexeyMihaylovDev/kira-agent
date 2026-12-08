@@ -136,7 +136,7 @@ export async function fetchGmailMessagesMeta(
           userId: "me",
           id,
           format: "metadata",
-          metadataHeaders: ["From", "Subject"],
+          metadataHeaders: ["From", "Subject", "Reply-To"],
         }),
       ],
       opts,
@@ -150,6 +150,7 @@ export async function fetchGmailMessagesMeta(
       from: extractHeader(raw.payload?.headers, "From") || "(unknown)",
       subject: extractHeader(raw.payload?.headers, "Subject") || "(no subject)",
       labelIds: Array.isArray(raw.labelIds) ? raw.labelIds : [],
+      replyTo: extractHeader(raw.payload?.headers, "Reply-To"),
     });
   }
   return results;

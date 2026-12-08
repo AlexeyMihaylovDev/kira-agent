@@ -18,6 +18,7 @@ export interface PendingActionRecord {
   readonly payloadSha256: string;
   readonly title: string;
   readonly fields: ReadonlyArray<readonly [string, string]>;
+  readonly fullText?: { readonly label: string; readonly text: string };
   readonly createdAt: number;
   readonly expiresAt: number;
   status: PendingStatus;
@@ -63,6 +64,7 @@ export class PendingActionStore {
     readonly args: Readonly<Record<string, unknown>>;
     readonly title: string;
     readonly fields: ReadonlyArray<readonly [string, string]>;
+    readonly fullText?: { readonly label: string; readonly text: string };
     readonly ttlMs: number;
     readonly now?: number;
   }): PendingActionRecord {
@@ -79,6 +81,7 @@ export class PendingActionStore {
       payloadSha256: computePayloadSha256(params.toolName, clonedArgs),
       title: params.title,
       fields: params.fields,
+      ...(params.fullText ? { fullText: params.fullText } : {}),
       createdAt: now,
       expiresAt: now + params.ttlMs,
       status: "pending",

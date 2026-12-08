@@ -5,10 +5,11 @@ FROM node:24-bookworm-slim AS base
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Runtime system tools used by Kira & Policy Gateway (git for vault, openssh-client for ssh_exec,
-# ffmpeg/pandoc/poppler for media & docs, python3 for userbot/helpers, tini for PID 1 signals).
+# ffmpeg/pandoc/poppler for media & docs, python3 for document skills/userbot, tini for PID 1 signals).
+# curl is deliberately NOT installed (ADR-0005): health checks use node, and kira-core reaches
+# the internet only through kira-egress.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
-    curl \
     ffmpeg \
     git \
     lsof \
@@ -69,13 +70,17 @@ ENV NODE_ENV=production \
 
 VOLUME ["/app/vault", "/app/data", "/app/.workflow-data"]
 
+# Health checks run on node (no curl in the image). gateway/egress: /healthz must answer 2xx;
+# core/all: any HTTP answer means the server is up.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
   CMD if [ "${KIRA_ROLE:-all}" = "gateway" ]; then \
-        curl -fsS --max-time 3 "http://127.0.0.1:${POLICY_GATEWAY_PORT:-8725}/healthz" -o /dev/null; \
+        node -e 'fetch(process.argv[1],{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))' "http://127.0.0.1:${POLICY_GATEWAY_PORT:-8725}/healthz"; \
+      elif [ "${KIRA_ROLE:-all}" = "egress" ]; then \
+        node -e 'fetch(process.argv[1],{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))' "http://127.0.0.1:${KIRA_WEB_FETCH_PORT:-8726}/healthz"; \
       elif [ "${KIRA_ROLE:-all}" = "poller" ]; then \
         pgrep -f "telegram-poll.mjs" >/dev/null; \
       else \
-        curl -sS --max-time 3 "http://127.0.0.1:${KIRA_PORT:-8723}/" -o /dev/null; \
+        node -e 'fetch(process.argv[1],{signal:AbortSignal.timeout(3000)}).then(()=>process.exit(0),()=>process.exit(1))' "http://127.0.0.1:${KIRA_PORT:-8723}/"; \
       fi || exit 1
 
 ENTRYPOINT ["/usr/bin/tini", "--", "/app/docker/entrypoint.sh"]

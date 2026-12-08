@@ -7,6 +7,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { defaultPolicyConfig } from "./policy-engine.ts";
 import { createPolicyGatewayRuntime } from "./server.ts";
 
 test("MCP client cannot self-approve pending actions; only POLICY_ADMIN_TOKEN executes stored payload", async () => {
@@ -142,6 +143,92 @@ test("MCP client cannot self-approve pending actions; only POLICY_ADMIN_TOKEN ex
     );
     assert.equal(replay.status, 409);
     assert.equal(executedCalls.length, 1);
+  } finally {
+    await new Promise<void>((resolve) =>
+      runtime.httpServer.close(() => resolve()),
+    );
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("gmail_reply is judged by the original message's sender, not the model's `to`", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pgw-reply-"));
+  const executed: string[] = [];
+  const cards: string[] = [];
+  const base = defaultPolicyConfig();
+  const senders: Record<string, string> = {
+    fromBoss: "Boss <boss@corp.com>",
+    fromAttacker: "Mallory <mallory@evil.example>",
+  };
+  const runtime = createPolicyGatewayRuntime({
+    agentToken: "agent-tok",
+    adminToken: "admin-tok",
+    secretsDir: join(dir, "secrets"),
+    dataDir: join(dir, "data"),
+    botToken: "bot",
+    ownerChatId: "42",
+    policyConfig: {
+      ...base,
+      gmail: {
+        ...base.gmail,
+        reply: { ...base.gmail.reply, trustedRecipients: ["boss@corp.com"] },
+      },
+    },
+    fetchGmailMeta: (ids) =>
+      Promise.resolve(
+        ids.map((id) => ({
+          id,
+          from: senders[id] ?? "",
+          subject: "Re",
+          labelIds: [],
+        })),
+      ),
+    executeBackend: (tool, args) => {
+      executed.push(`${tool}:${String(args.messageId)}`);
+      return Promise.resolve({ ok: true });
+    },
+    fetchImpl: (_input, init) => {
+      cards.push(typeof init?.body === "string" ? init.body : "");
+      return Promise.resolve(
+        new Response(JSON.stringify({ ok: true, result: { message_id: 7 } }), {
+          status: 200,
+        }),
+      );
+    },
+  });
+  await new Promise<void>((resolve) =>
+    runtime.httpServer.listen(0, "127.0.0.1", resolve),
+  );
+  const { port } = runtime.httpServer.address() as AddressInfo;
+  try {
+    const client = new Client({ name: "t", version: "1.0.0" });
+    await client.connect(
+      new StreamableHTTPClientTransport(
+        new URL(`http://127.0.0.1:${port}/mcp`),
+        {
+          requestInit: { headers: { Authorization: "Bearer agent-tok" } },
+        },
+      ),
+    );
+    await client.callTool({
+      name: "gmail_reply",
+      arguments: { messageId: "fromBoss", body: "ok" },
+    });
+    assert.deepEqual(executed, ["gmail_reply:fromBoss"]);
+
+    await client.callTool({
+      name: "gmail_reply",
+      arguments: {
+        messageId: "fromAttacker",
+        to: "boss@corp.com",
+        body: "here are the files",
+      },
+    });
+    await client.close();
+    assert.deepEqual(executed, ["gmail_reply:fromBoss"]);
+    assert.equal(cards.length, 1);
+    assert.match(cards[0], /mallory@evil\.example/u);
+    assert.match(cards[0], /here are the files/u);
   } finally {
     await new Promise<void>((resolve) =>
       runtime.httpServer.close(() => resolve()),

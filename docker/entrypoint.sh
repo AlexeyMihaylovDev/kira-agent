@@ -10,6 +10,12 @@ CORE_TOKENS_FILE="/app/.kira-internal/core/tokens.env"
 ADMIN_TOKENS_FILE="/app/.kira-internal/admin/tokens.env"
 mkdir -p /tmp/kira
 
+# HTTP-проверка «сервер отвечает» без curl (curl в образе нет, ADR-0005):
+# любой HTTP-ответ = живой, ошибка соединения или 2 с тишины = нет.
+http_up() {
+  node -e 'fetch(process.argv[1], { signal: AbortSignal.timeout(2000) }).then(() => process.exit(0), () => process.exit(1))' "$1" >/dev/null 2>&1
+}
+
 # ── Role: Bootstrap (one-shot init: fixes bind-mount ownership & generates internal tokens) ──
 if [ "$ROLE" = "bootstrap" ]; then
   SECRETS_DIR="${GATEWAY_SECRETS_DIR:-/gateway-secrets}"
@@ -68,6 +74,13 @@ if [ "$ROLE" = "bootstrap" ]; then
     chmod 700 "$SECRETS_DIR" "$GW_DATA_DIR" 2>/dev/null || true
   fi
   exit 0
+fi
+
+# ── Role: Egress (единственный выход kira-core в интернет: прокси со списком
+#    разрешённых адресов + web_fetch на коде eve; без ключей, без LLM) ─────────
+if [ "$ROLE" = "egress" ]; then
+  echo "[kira-egress] Starting egress proxy and web_fetch service..."
+  exec node services/egress/server.ts
 fi
 
 # ── Role: Policy Gateway (owns /gateway-secrets & /gateway-data, no LLM) ────
@@ -203,7 +216,7 @@ mkdir -p "$ASSISTANT_DATA_DIR" "$ASSISTANT_VAULT_DIR"
 if [ "$ROLE" = "poller" ]; then
   echo "[kira-poller] Waiting for Kira core at ${ASSISTANT_HOST}/ ..."
   for _ in $(seq 1 120); do
-    if curl -sS --max-time 2 -o /dev/null "${ASSISTANT_HOST}/" 2>/dev/null; then
+    if http_up "${ASSISTANT_HOST}/"; then
       break
     fi
     sleep 0.5
@@ -255,7 +268,7 @@ for _ in $(seq 1 120); do
     wait "$CORE_PID" || true
     exit 1
   fi
-  if curl -sS --max-time 2 -o /dev/null "http://127.0.0.1:${KIRA_PORT}/" 2>/dev/null; then
+  if http_up "http://127.0.0.1:${KIRA_PORT}/"; then
     READY=1
     break
   fi
