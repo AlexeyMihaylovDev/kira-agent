@@ -22,8 +22,10 @@ import {
   loadPolicyConfig,
   PolicyEngine,
   SlidingRateLimiter,
+  type ApprovalFullText,
   type GmailMessageMeta,
   type PolicyConfig,
+  type PolicyDecision,
 } from "./policy-engine.ts";
 import {
   resolveOwnerChatId,
@@ -157,14 +159,16 @@ export function createPolicyGatewayRuntime(deps: GatewayDependencies) {
   async function queueApproval(
     toolName: string,
     args: Readonly<Record<string, unknown>>,
-    title: string,
-    fields: ReadonlyArray<readonly [string, string]>,
+    decision: Extract<PolicyDecision, { verdict: "require_approval" }>,
   ) {
+    const { title, fields } = decision;
+    const fullText: ApprovalFullText | undefined = decision.fullText;
     const rec = pending.create({
       toolName,
       args,
       title,
       fields,
+      ...(fullText ? { fullText } : {}),
       ttlMs: engine.approvalTtlMs,
     });
     audit.record({
@@ -184,6 +188,7 @@ export function createPolicyGatewayRuntime(deps: GatewayDependencies) {
         toolName,
         title,
         fields,
+        ...(fullText ? { fullText } : {}),
         ttlSeconds: Math.round(engine.approvalTtlMs / 1000),
         fetchImpl: deps.fetchImpl,
       });
@@ -224,7 +229,7 @@ export function createPolicyGatewayRuntime(deps: GatewayDependencies) {
           );
         }
         if (decision.verdict === "require_approval") {
-          return queueApproval(toolName, args, decision.title, decision.fields);
+          return queueApproval(toolName, args, decision);
         }
         const out = await runBackend(toolName, args);
         if (decision.verdict === "allow_with_notice") {
@@ -250,7 +255,19 @@ export function createPolicyGatewayRuntime(deps: GatewayDependencies) {
         return mcpText(out);
       }
 
-      const decision = engine.evaluateTool(toolName, args);
+      // Для ответа адресат определяется исходным письмом, а не словами модели:
+      // шлюз читает его сам. Ошибка чтения = адресат не проверен = только карточка.
+      let replyOriginal: GmailMessageMeta | null = null;
+      if (toolName === "gmail_reply" && typeof args.messageId === "string") {
+        try {
+          replyOriginal = (await getGmailMeta([args.messageId]))[0] ?? null;
+        } catch {
+          replyOriginal = null;
+        }
+      }
+      const decision = engine.evaluateTool(toolName, args, Date.now(), {
+        replyOriginal,
+      });
       if (decision.verdict === "deny") {
         audit.record({
           tool: toolName,
@@ -265,7 +282,7 @@ export function createPolicyGatewayRuntime(deps: GatewayDependencies) {
       }
 
       if (decision.verdict === "require_approval") {
-        return queueApproval(toolName, args, decision.title, decision.fields);
+        return queueApproval(toolName, args, decision);
       }
 
       const out = await runBackend(toolName, args);

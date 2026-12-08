@@ -64,6 +64,16 @@ export interface PolicyConfig {
   };
 }
 
+/**
+ * Полный, НЕ обрезанный текст, который владелец должен увидеть перед подтверждением
+ * (тело письма, текст сообщения, команда). Карточка показывает его целиком:
+ * владелец подтверждает ровно то, что уйдёт, а не первые N символов.
+ */
+export interface ApprovalFullText {
+  readonly label: string;
+  readonly text: string;
+}
+
 export type PolicyDecision =
   | { readonly verdict: "allow" }
   | { readonly verdict: "allow_with_notice"; readonly notice: string }
@@ -71,6 +81,7 @@ export type PolicyDecision =
       readonly verdict: "require_approval";
       readonly title: string;
       readonly fields: ReadonlyArray<readonly [string, string]>;
+      readonly fullText?: ApprovalFullText;
     }
   | { readonly verdict: "deny"; readonly reason: string };
 
@@ -79,6 +90,18 @@ export interface GmailMessageMeta {
   readonly from: string;
   readonly subject: string;
   readonly labelIds: readonly string[];
+  /** Заголовок Reply-To исходного письма (пусто, если его нет). */
+  readonly replyTo?: string;
+}
+
+/**
+ * Данные, которые сервер шлюза разрешил сам (не со слов модели), для оценки инструмента.
+ * Для gmail_reply — реальные адресаты ответа из исходного письма (From и Reply-To):
+ * адаптер отвечает через `gws gmail +reply --message-id`, и `args.to` модели он не
+ * использует, поэтому доверять `args.to` при сверке с trustedRecipients нельзя.
+ */
+export interface ToolEvaluationContext {
+  readonly replyOriginal?: GmailMessageMeta | null;
 }
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -99,11 +122,39 @@ export function loadPolicyConfig(policyPath?: string): PolicyConfig {
   return {
     ...base,
     ...parsed,
-    gmail: { ...base.gmail, ...parsed.gmail },
+    gmail: migrateLegacyGmail({ ...base.gmail, ...parsed.gmail }, base),
     workspace: { ...base.workspace, ...parsed.workspace },
     userbot: { ...base.userbot, ...parsed.userbot },
     shell: { ...base.shell, ...parsed.shell },
   };
+}
+
+// Прежний дефолт Корзины (до версии политики 2): без подтверждения, 10 за раз / 40 в час.
+// policy.json копируется из дефолта при первом старте, поэтому у живых установок он
+// остался именно таким. Нетронутую копию старого дефолта поднимаем до нового
+// (require_approval); любую правку владельца (другой режим или лимиты) не трогаем.
+const LEGACY_TRASH_DEFAULT = {
+  mode: "allow_with_limits",
+  maxPerBurst: 10,
+  maxPerHour: 40,
+} as const;
+
+function migrateLegacyGmail(
+  gmail: PolicyConfig["gmail"],
+  base: PolicyConfig,
+): PolicyConfig["gmail"] {
+  const trash = gmail.trash as Partial<GmailTrashRule> | undefined;
+  if (
+    trash?.mode === LEGACY_TRASH_DEFAULT.mode &&
+    trash.maxPerBurst === LEGACY_TRASH_DEFAULT.maxPerBurst &&
+    trash.maxPerHour === LEGACY_TRASH_DEFAULT.maxPerHour
+  ) {
+    return {
+      ...gmail,
+      trash: { ...trash, mode: base.gmail.trash.mode } as GmailTrashRule,
+    };
+  }
+  return gmail;
 }
 
 export class SlidingRateLimiter {
@@ -174,6 +225,91 @@ function normalizeEmail(raw: string): string {
   return (match ? match[1] : raw).trim().toLowerCase();
 }
 
+const ADDR_SPEC_RE = /^[^\s@<>()",;:[\]\\]+@([a-z0-9-]+(?:\.[a-z0-9-]+)+)$/u;
+
+/**
+ * Разбирает заголовок адресатов (`a@x.com, "Имя, Фамилия" <b@y.com>; c@z.com`) в список
+ * нормализованных адресов (нижний регистр, без отображаемого имени).
+ * Возвращает null, если хоть один элемент не является ровно одним корректным адресом:
+ * то, что не удалось разобрать однозначно, доверенным считаться не может.
+ */
+export function parseAddressList(raw: string): string[] | null {
+  const parts: string[] = [];
+  let current = "";
+  let inQuotes = false;
+  let inAngle = false;
+  for (const ch of raw) {
+    if (ch === '"' && !inAngle) inQuotes = !inQuotes;
+    else if (ch === "<" && !inQuotes) inAngle = true;
+    else if (ch === ">" && !inQuotes) inAngle = false;
+    if ((ch === "," || ch === ";") && !inQuotes && !inAngle) {
+      parts.push(current);
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  parts.push(current);
+  if (inQuotes || inAngle) return null;
+
+  const out: string[] = [];
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const angles = trimmed.match(/<[^<>]*>/gu) ?? [];
+    let addr: string;
+    if (angles.length === 1) {
+      // Всё после закрывающей скобки, кроме пробелов, — двусмысленность: не доверяем.
+      if (trimmed.slice(trimmed.lastIndexOf(">") + 1).trim()) return null;
+      addr = angles[0].slice(1, -1);
+    } else if (angles.length === 0) {
+      addr = trimmed;
+    } else {
+      return null;
+    }
+    const normalized = addr.trim().toLowerCase();
+    if (!ADDR_SPEC_RE.test(normalized)) return null;
+    out.push(normalized);
+  }
+  return out.length > 0 ? out : null;
+}
+
+/**
+ * Строгая сверка ОДНОГО нормализованного адреса со списком доверенных:
+ * `user@host` — точное совпадение адреса; `@host` — точное совпадение домена
+ * (без поддоменов и без «хвостов»: `@corp.com` не пускает `x@evilcorp.com`,
+ * `x@corp.com.evil.net` и `x@sub.corp.com`). Подстроки и отображаемые имена не участвуют.
+ */
+export function isTrustedAddress(
+  address: string,
+  patterns: readonly string[],
+): boolean {
+  const addr = address.trim().toLowerCase();
+  const m = ADDR_SPEC_RE.exec(addr);
+  if (!m) return false;
+  const domain = m[1];
+  return patterns.some((p) => {
+    const pat = p.trim().toLowerCase();
+    if (!pat) return false;
+    if (pat.startsWith("@")) return domain === pat.slice(1);
+    return addr === pat;
+  });
+}
+
+/** Все адресаты разобраны однозначно и каждый из них доверенный. */
+export function allRecipientsTrusted(
+  addresses: readonly string[] | null,
+  patterns: readonly string[],
+): boolean {
+  if (!addresses || addresses.length === 0 || patterns.length === 0) {
+    return false;
+  }
+  return addresses.every((a) => isTrustedAddress(a, patterns));
+}
+
+// Защитный список (protectedSenders) намеренно сверяется МЯГКО: ложное срабатывание
+// здесь только запрещает действие (fail-safe), поэтому подстрочное совпадение уместно.
+// Для доверия (trustedRecipients) — только allRecipientsTrusted выше.
 function matchesSenderList(
   sender: string,
   patterns: readonly string[],
@@ -193,12 +329,35 @@ function modeDecision(
   title: string,
   fields: ReadonlyArray<readonly [string, string]>,
   denyReason: string,
+  fullText?: ApprovalFullText,
 ): PolicyDecision {
   if (mode === "allow" || mode === "allow_with_limits")
     return { verdict: "allow" };
   if (mode === "deny") return { verdict: "deny", reason: denyReason };
-  return { verdict: "require_approval", title, fields };
+  return fullText
+    ? { verdict: "require_approval", title, fields, fullText }
+    : { verdict: "require_approval", title, fields };
 }
+
+function fullTextOf(label: string, value: unknown): ApprovalFullText {
+  const text =
+    typeof value === "string" ? value : JSON.stringify(value ?? "", null, 2);
+  return { label, text };
+}
+
+function recipientsField(
+  label: string,
+  addresses: readonly string[] | null,
+  raw: string,
+): readonly [string, string] {
+  // Полный список, без обрезки: «хвост» с лишним адресатом за 120 символами
+  // раньше мог спрятаться за многоточием.
+  if (addresses) return [label, addresses.join(", ")];
+  return [label, `⚠️ не удалось однозначно разобрать: ${raw}`];
+}
+
+/** Метки, которые превращают modify_labels в скрытую Корзину/спам в обход правил trash. */
+const TRASH_LIKE_LABELS = new Set(["TRASH", "SPAM"]);
 
 export class PolicyEngine {
   private readonly config: PolicyConfig;
@@ -228,12 +387,24 @@ export class PolicyEngine {
       return { verdict: "deny", reason: "Список писем пуст." };
     }
     if (rule.mode === "require_approval") {
+      // Показываем КАЖДОЕ письмо (схема MCP ограничивает пакет 20 шт.) и помечаем
+      // защищённые: владелец подтверждает весь пакет, а не первые пять строк.
       return {
         verdict: "require_approval",
         title: `Переместить письма в Корзину (${messages.length} шт.)`,
-        fields: messages
-          .slice(0, 5)
-          .map((m) => [m.id, `${clip(m.from, 60)} — ${clip(m.subject, 80)}`]),
+        fields: messages.map((m, i) => {
+          const flags = [
+            ...m.labelIds.filter((lbl) => rule.forbidLabels.includes(lbl)),
+            ...(matchesSenderList(m.from, rule.protectedSenders)
+              ? ["защищённый отправитель"]
+              : []),
+          ];
+          const mark = flags.length > 0 ? ` ⚠️ ${flags.join(", ")}` : "";
+          return [
+            `${i + 1}`,
+            `${clip(m.from, 80)} — ${clip(m.subject, 100)}${mark}`,
+          ] as const;
+        }),
       };
     }
 
@@ -290,6 +461,7 @@ export class PolicyEngine {
     toolName: string,
     args: Readonly<Record<string, unknown>>,
     now = Date.now(),
+    context: ToolEvaluationContext = {},
   ): PolicyDecision {
     switch (toolName) {
       case "gmail_list":
@@ -301,10 +473,11 @@ export class PolicyEngine {
           this.config.gmail.createDraft.mode,
           "Создать черновик в Gmail",
           [
-            ["Кому", clip(args.to, 120)],
+            ["Кому", typeof args.to === "string" ? args.to : ""],
             ["Тема", clip(args.subject, 120)],
           ],
           "Создание черновиков запрещено.",
+          fullTextOf("Текст черновика", args.body),
         );
 
       case "gmail_modify_labels": {
@@ -312,6 +485,16 @@ export class PolicyEngine {
         const ids = Array.isArray(args.messageIds) ? args.messageIds : [];
         if (rule.mode === "deny") {
           return { verdict: "deny", reason: "Изменение ярлыков запрещено." };
+        }
+        const added = Array.isArray(args.addLabelIds)
+          ? args.addLabelIds.map((l) => String(l).toUpperCase())
+          : [];
+        const trashLike = added.find((l) => TRASH_LIKE_LABELS.has(l));
+        if (trashLike) {
+          return {
+            verdict: "deny",
+            reason: `Ярлык ${trashLike} через gmail_modify_labels не ставится: перемещение в Корзину/спам идёт только через gmail_trash с его правилами и подтверждением.`,
+          };
         }
         if (rule.mode === "allow_with_limits") {
           if (ids.length > rule.maxPerBurst) {
@@ -342,36 +525,63 @@ export class PolicyEngine {
           toolName === "gmail_send"
             ? this.config.gmail.send
             : this.config.gmail.reply;
-        const to = typeof args.to === "string" ? args.to : "";
         if (rule.mode === "deny") {
           return {
             verdict: "deny",
             reason: "Отправка писем запрещена политикой.",
           };
         }
-        if (
-          to &&
-          rule.trustedRecipients.length > 0 &&
-          matchesSenderList(to, rule.trustedRecipients)
-        ) {
+        const fields: Array<readonly [string, string]> = [];
+        let recipients: string[] | null;
+        if (toolName === "gmail_send") {
+          const to = typeof args.to === "string" ? args.to : "";
+          recipients = parseAddressList(to);
+          fields.push(recipientsField("Кому", recipients, to));
+        } else {
+          // Адресат ответа — не args.to (адаптер его не использует), а From и
+          // Reply-To исходного письма, которые сервер прочитал сам. Не смогли
+          // прочитать — авто-разрешения нет, только карточка.
+          const original = context.replyOriginal ?? null;
+          if (original) {
+            const from = parseAddressList(original.from);
+            const replyTo = original.replyTo
+              ? parseAddressList(original.replyTo)
+              : [];
+            recipients =
+              from && replyTo ? [...new Set([...from, ...replyTo])] : null;
+            fields.push(
+              recipientsField(
+                "Кому (из исходного письма)",
+                recipients,
+                [original.from, original.replyTo].filter(Boolean).join(" / "),
+              ),
+              ["Исходное письмо", clip(original.subject, 140)],
+            );
+          } else {
+            recipients = null;
+            fields.push([
+              "Кому",
+              "⚠️ шлюз не смог прочитать исходное письмо — адресат не проверен",
+            ]);
+          }
+          if (typeof args.messageId === "string") {
+            fields.push(["На письмо ID", clip(args.messageId, 80)]);
+          }
+        }
+        if (allRecipientsTrusted(recipients, rule.trustedRecipients)) {
           return { verdict: "allow" };
+        }
+        if (typeof args.subject === "string") {
+          fields.push(["Тема", args.subject]);
         }
         return modeDecision(
           rule.mode,
           toolName === "gmail_send"
             ? "Отправить письмо через Gmail"
             : "Ответить на письмо в Gmail",
-          [
-            ...(to ? ([["Кому", clip(to, 120)]] as const) : []),
-            ...(typeof args.messageId === "string"
-              ? ([["На письмо ID", clip(args.messageId, 80)]] as const)
-              : []),
-            ...(typeof args.subject === "string"
-              ? ([["Тема", clip(args.subject, 140)]] as const)
-              : []),
-            ["Текст", clip(args.body, 350)],
-          ],
+          fields,
           "Отправка писем запрещена.",
+          fullTextOf("Текст письма", args.body),
         );
       }
 
@@ -403,7 +613,7 @@ export class PolicyEngine {
             fields: [
               ["Название", clip(args.summary, 140)],
               ["Начало", clip(args.start, 80)],
-              ["Участники", clip(attendees.join(", "), 200)],
+              ["Участники", attendees.map(String).join(", ")],
             ],
           };
         }
@@ -495,9 +705,14 @@ export class PolicyEngine {
           "Отправить сообщение от вашего личного аккаунта Telegram",
           [
             ["Чат / получатель", clip(args.chat ?? args.toChat, 120)],
-            ["Текст / сообщение", clip(args.text ?? args.messageId, 350)],
+            ...(typeof args.text === "string"
+              ? []
+              : ([["Сообщение", clip(args.messageId, 120)]] as const)),
           ],
           "Отправка через личный Telegram запрещена политикой.",
+          typeof args.text === "string"
+            ? fullTextOf("Текст", args.text)
+            : undefined,
         );
       }
 
@@ -542,7 +757,8 @@ export class PolicyEngine {
         return {
           verdict: "require_approval",
           title: "Выполнить системную команду",
-          fields: [["Команда", clip(cmd, 320)]],
+          fields: [],
+          fullText: fullTextOf("Команда", cmd),
         };
       }
 
@@ -563,11 +779,9 @@ export class PolicyEngine {
         return modeDecision(
           this.config.shell.sshDefaultMode,
           `Выполнить SSH-команду на хосте ${clip(host, 80)}`,
-          [
-            ["Хост", clip(host, 100)],
-            ["Команда", clip(cmd, 320)],
-          ],
+          [["Хост", clip(host, 100)]],
           "SSH-команды запрещены политикой.",
+          fullTextOf("Команда", cmd),
         );
       }
 

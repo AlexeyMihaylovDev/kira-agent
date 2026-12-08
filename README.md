@@ -168,13 +168,13 @@ flowchart LR
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "approvalTtlSeconds": 600,
   "gmail": {
     "trash": {
-      "mode": "allow_with_limits",
-      "maxPerBurst": 10,
-      "maxPerHour": 40,
+      "mode": "require_approval",
+      "maxPerBurst": 5,
+      "maxPerHour": 20,
       "forbidLabels": ["STARRED", "IMPORTANT"],
       "protectedSenders": ["@bank.co.il", "boss@company.com"]
     },
