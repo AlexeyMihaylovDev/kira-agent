@@ -68,3 +68,67 @@ test("install.ps1 generates all 4 internal secrets and references kira-core", ()
     "install.ps1 must reference kira-core service name",
   );
 });
+
+function serviceBlock(compose: string, name: string): string {
+  const block = new RegExp(
+    String.raw`^\s{2}${name}:\n([\s\S]*?)(?=^\s{2}[a-z0-9-]+:|^\S)`,
+    "mu",
+  ).exec(compose)?.[1];
+  assert.ok(block, `${name} service block not found`);
+  return block;
+}
+
+test("kira-core has no direct internet: internal network only, outbound via kira-egress", () => {
+  const compose = read("docker-compose.yml");
+  const core = serviceBlock(compose, "kira-core");
+  const coreNetworks = /networks:\n((?:\s{6}- .+\n)+)/u.exec(core)?.[1] ?? "";
+  assert.deepEqual(
+    coreNetworks
+      .trim()
+      .split("\n")
+      .map((l) => l.trim()),
+    ["- kira-internal"],
+  );
+  assert.match(
+    compose,
+    /^networks:\n\s+#[^\n]*\n\s{2}kira-internal:\n\s{4}internal: true/mu,
+  );
+  for (const key of [
+    "HTTPS_PROXY",
+    "https_proxy",
+    "HTTP_PROXY",
+    "http_proxy",
+  ]) {
+    assert.match(core, new RegExp(`\\b${key}: http://kira-egress:3128`, "u"));
+  }
+  assert.match(core, /NODE_USE_ENV_PROXY: "1"/u);
+  assert.match(core, /KIRA_WEB_FETCH_URL: http:\/\/kira-egress:8726/u);
+
+  // The egress container holds no secrets: no env_file, no volumes, no tokens.
+  const egress = serviceBlock(compose, "kira-egress").replace(
+    /^\s*#.*$/gmu,
+    "",
+  );
+  assert.doesNotMatch(
+    egress,
+    /env_file|volumes:|TOKEN|API_KEY|gateway-secrets/u,
+  );
+  assert.match(egress, /read_only: true/u);
+});
+
+test("the image ships no curl", () => {
+  const dockerfile = read("Dockerfile");
+  const install =
+    /apt-get install[\s\S]*?&& rm -rf/u.exec(dockerfile)?.[0] ?? "";
+  assert.ok(install, "apt-get install block not found");
+  assert.doesNotMatch(install, /\bcurl\b/u);
+  assert.doesNotMatch(
+    dockerfile.replace(/^#.*$/gmu, ""),
+    /\bcurl\s+-/u,
+    "no curl invocations outside comments",
+  );
+  assert.doesNotMatch(
+    read("docker/entrypoint.sh").replace(/^\s*#.*$/gmu, ""),
+    /\bcurl\s/u,
+  );
+});

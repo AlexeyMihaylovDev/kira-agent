@@ -7,6 +7,7 @@ import {
   reportWebGate,
 } from "../lib/web-gate.ts";
 import { traceEnterToolScope } from "../lib/trace.ts";
+import { remoteWebFetch, remoteWebFetchUrl } from "../lib/remote-web-fetch.ts";
 
 // Обёртка над штатным web_fetch eve. Сам запрос не переписан НАМЕРЕННО: у
 // фреймворка уже есть SSRF-защита (https-only, DNS-резолв с отсевом приватных,
@@ -51,7 +52,14 @@ export default defineTool({
     const requested = (input as { url?: string }).url ?? "";
     let raw: FrameworkWebFetchResult;
     try {
-      raw = (await webFetch.execute(input, ctx)) as FrameworkWebFetchResult;
+      // В Docker у ядра нет прямого выхода в сеть: тот же тул eve выполняет
+      // kira-egress (ADR-0005). Без KIRA_WEB_FETCH_URL — как раньше, локально.
+      const remote = remoteWebFetchUrl();
+      raw = (
+        remote
+          ? await remoteWebFetch(remote, input, ctx.abortSignal)
+          : await webFetch.execute(input, ctx)
+      ) as FrameworkWebFetchResult;
     } catch (e) {
       const gatedError = gateWebError(
         `web_fetch ${requested}`,
