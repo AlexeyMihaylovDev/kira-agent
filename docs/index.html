@@ -524,14 +524,12 @@
         </div>
         <p class="trust-note">The gateway and network isolation are part of the Docker setup. A plain install runs without them.</p>
         <div class="trust-limits">
-          <h3>What Kira does not do yet</h3>
+          <h3>Kira is for people who run their own server</h3>
           <ul>
-              <li><b>No cloud computer.</b> Browser and shell run on your server; there is no managed desktop to take over.</li>
-              <li><b>Telegram first.</b> Other messengers and live voice calls are not there yet.</li>
-              <li><b>One owner.</b> No teams, SSO or roles.</li>
-              <li><b>Fewer built-in integrations</b> than the big platforms. The rest comes through skills, plugins and MCP.</li>
-              <li><b>You run it.</b> Updates, backups and server security are yours; there is no SLA and no independent security audit yet.</li>
-              <li><b>The cloud still sees some data.</b> Model requests and voice transcription go to the providers you choose, and bot chats in Telegram are not end-to-end encrypted.</li>
+              <li><b>Your own server.</b> Kira runs on your VPS or computer, so updates, backups and server security are yours, and there is no managed cloud to log in to.</li>
+              <li><b>Telegram is the home.</b> Everything happens in one chat; other messengers and live voice calls are not there yet.</li>
+              <li><b>One owner.</b> Kira is a personal assistant, not a team tool: no shared workspaces, SSO or roles.</li>
+              <li><b>Your own tools.</b> Browser and shell run on your server rather than on a cloud desktop, and anything beyond Gmail, Calendar and Drive connects through skills, plugins and MCP.</li>
           </ul>
         </div>
       </section>
@@ -605,7 +603,7 @@
           </summary>
           <div class="faq-list">
             <div><h3>How much does it cost per month?</h3><p>Kira is free. The model and the server on the default stack cost about $14–15 a month, and voice runs on Deepgram's free tier. With a ChatGPT or Claude subscription the model adds $0.</p></div>
-            <div><h3>How private is my data?</h3><p>Your memory is plain markdown in a private git repository that you own. One honest caveat: model calls and voice transcription go through the cloud APIs of the providers you choose.</p></div>
+            <div><h3>How private is my data?</h3><p>Your memory is plain markdown in a private git repository that you own. One honest caveat: model calls and voice transcription go through the cloud APIs of the providers you choose, and Telegram bot chats are not end-to-end encrypted. Kira has no independent security audit yet.</p></div>
             <div><h3>Which models are supported?</h3><p>OpenCode Go, Ollama Cloud and OpenRouter by key, ChatGPT and Claude subscriptions without a key, or your own OpenAI-compatible endpoint. Photos are described by the same provider's vision model.</p></div>
             <div><h3>Do I need a domain or HTTPS?</h3><p>No. Kira polls Telegram itself over long polling: no open ports, no certificates. Any Ubuntu or Debian VPS with internet access will do.</p></div>
             <div><h3>Does it work in Russian?</h3><p>Yes. The setup wizard and the agent speak Russian or English, and voice notes are transcribed with automatic language detection.</p></div>
