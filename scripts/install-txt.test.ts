@@ -62,9 +62,9 @@ void test("install.txt lists the complete skill with no duplicate or missing fil
 for (const lang of ["en", "ru", "he"] as const) {
   const readme =
     lang === "he"
-      ? "README.md"
+      ? "README.he.md"
       : lang === "en"
-        ? "README.en.md"
+        ? "README.md"
         : "README.ru.md";
   const site =
     lang === "en"
