@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-08
+
+- 🐳 **Docker-образ снова собирается из `main`**: `package-lock.json` пересинхронизирован с `package.json` (отсутствовали `@emnapi/core`, `@emnapi/runtime`, устарел `@emnapi/wasi-threads`), поэтому `RUN npm ci` в Dockerfile больше не падает. The Docker image builds from `main` again: the lock file is resynced so `npm ci` passes.
+- 🔒 **Усиление Policy Gateway и `host-guard`, исправлена уязвимость `cross-spawn`, убраны сторонние трекеры** (изменения из 1d3fee0). Hardened Policy Gateway and host-guard, cross-spawn CVE resolved, upstream trackers removed.
+
 ## [0.6.1] - 2026-12-01
 
 - 🐳 **Чистый старт Docker Compose и Windows-установщика из `.env.example` без ручной генерации токенов**: в `.env.example` добавлены `POLICY_AGENT_TOKEN` и `POLICY_ADMIN_TOKEN`; в `docker-compose.yml` добавлен одноразовый сервис `kira-bootstrap`, который автоматически генерирует 4 раздельных внутренних секрета в изолированные тома (`kira-internal-core` для `kira-core` без `POLICY_ADMIN_TOKEN` и `kira-internal-admin` для `kira-gateway`/`kira-poller`) и исправляет права bind-mount каталогов для non-root контейнеров (`uid 1001`). Clean Docker quickstart (`cp .env.example .env && docker compose up -d`) and `install.ps1` now auto-generate all internal Policy Gateway and webhook tokens without breaking Zero-Trust isolation.

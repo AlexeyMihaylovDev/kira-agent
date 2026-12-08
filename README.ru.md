@@ -252,7 +252,14 @@ cd ~/kira && bash install.sh
 ## Что нового
 
 <details>
-<summary><b>v0.6.1 · 01.12.2026 - развернуть последние релизы</b></summary>
+<summary><b>v0.6.2 · 08.12.2026 - развернуть последние релизы</b></summary>
+
+### 08.12.2026
+
+#### v0.6.2
+
+- 🐳 **Docker-образ снова собирается из `main`**: `package-lock.json` пересинхронизирован с `package.json`, поэтому `RUN npm ci` в Dockerfile больше не падает.
+- 🔒 **Усилены Policy Gateway и `host-guard`, закрыта уязвимость `cross-spawn`, убраны сторонние трекеры**.
 
 ### 01.12.2026
 

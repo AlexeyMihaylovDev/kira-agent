@@ -315,7 +315,14 @@ irm https://raw.githubusercontent.com/AlexeyMihaylovDev/kira-agent/main/install.
 </div>
 
 <details>
-<summary><b>v0.6.1 · 01.12.2026 — פירוט הגרסאות האחרונות</b></summary>
+<summary><b>v0.6.2 · 08.12.2026 — פירוט הגרסאות האחרונות</b></summary>
+
+### 08.12.2026
+
+#### v0.6.2
+
+- 🐳 **תמונת ה-Docker נבנית שוב מ-`main`**: `package-lock.json` סונכרן מחדש עם `package.json`, כך ש-`RUN npm ci` ב-Dockerfile כבר לא נכשל.
+- 🔒 **הקשחת Policy Gateway ו-`host-guard`, תיקון פגיעות `cross-spawn` והסרת מעקבי צד שלישי**.
 
 ### 01.12.2026
 
