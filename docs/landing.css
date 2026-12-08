@@ -2094,3 +2094,107 @@ html[dir="rtl"] .hint svg {
     margin-inline-start: auto;
   }
 }
+
+/* ---------- Trust: security by design and honest limits ---------- */
+.hero-tag {
+  margin-top: 14px;
+  max-width: 24em;
+  font-family: var(--hand);
+  font-size: clamp(22px, 2vw + 8px, 30px);
+  line-height: 1.2;
+  color: var(--leaf-ink);
+}
+
+.trust {
+  padding-top: 72px;
+  padding-bottom: 56px;
+}
+
+.trust-head {
+  max-width: 40em;
+  margin-bottom: 36px;
+}
+
+.trust-head .copy {
+  margin-top: 14px;
+}
+
+.trust-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.trust-card {
+  padding: 26px 28px 28px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.trust-card h3 {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.trust-card p {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.trust-note {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.trust-limits {
+  margin-top: 40px;
+  padding: 28px 32px 30px;
+  background: var(--leaf-tint);
+  border-radius: 18px;
+}
+
+.trust-limits h3 {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.trust-limits ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 36px;
+  margin-top: 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.trust-limits li {
+  font-size: 15.5px;
+  line-height: 1.45;
+}
+
+@media (max-width: 860px) {
+  .trust {
+    padding-top: 48px;
+  }
+
+  .trust-grid,
+  .trust-limits ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trust-limits {
+    padding: 22px 20px 24px;
+  }
+}
+
+html[dir="rtl"] .hero-tag {
+  max-width: none;
+  font-size: clamp(18px, 1.4vw + 8px, 24px);
+}

@@ -259,6 +259,7 @@
         </div>
         <div class="hero-intro">
           <p class="lead">Kira lives in your chat. You talk, Kira writes it down, remembers and acts.</p>
+          <p class="hero-tag">Your AI. Your server. Your memory. Your rules.</p>
           <a class="button" href="#install">Install for free</a>
         </div>
       </section>
@@ -507,6 +508,31 @@
             <span class="svc k" role="listitem"><i><svg aria-hidden="true"><use href="#i-bell" /></svg></i>Reminders</span>
             <span class="svc n" role="listitem"><i><svg aria-hidden="true"><use href="#i-clock" /></svg></i>Schedules</span>
           </div>
+        </div>
+      </section>
+
+      <section class="trust wrap reveal" id="trust">
+        <div class="trust-head">
+          <h2 class="h2">Security you can inspect</h2>
+          <p class="copy">The rules live in code outside the model, so a prompt injection hidden in an email cannot talk Kira into anything.</p>
+        </div>
+        <div class="trust-grid">
+            <article class="trust-card"><h3>You approve it, not the model</h3><p>Sending email, messages from your personal Telegram, sharing files and server commands wait for a button tap in Telegram. A separate service with no LLM handles the tap.</p></article>
+            <article class="trust-card"><h3>You see exactly what will be sent</h3><p>The approval card shows the full text of the email and every recipient, nothing cut off. A trusted recipient must match the exact address or domain.</p></article>
+            <article class="trust-card"><h3>Keys stay out of the model's reach</h3><p>Google and Telegram credentials live in the gateway, not in the container with the model. Moving mail to Trash asks first, starred mail is blocked, permanent delete is denied.</p></article>
+            <article class="trust-card"><h3>No open door to the internet</h3><p>In Docker the core has no direct internet access. It reaches only an allow-list of services, such as your model, Telegram and search, through a separate egress container, and every decision is logged.</p></article>
+        </div>
+        <p class="trust-note">The gateway and network isolation are part of the Docker setup. A plain install runs without them.</p>
+        <div class="trust-limits">
+          <h3>What Kira does not do yet</h3>
+          <ul>
+              <li><b>No cloud computer.</b> Browser and shell run on your server; there is no managed desktop to take over.</li>
+              <li><b>Telegram first.</b> Other messengers and live voice calls are not there yet.</li>
+              <li><b>One owner.</b> No teams, SSO or roles.</li>
+              <li><b>Fewer built-in integrations</b> than the big platforms. The rest comes through skills, plugins and MCP.</li>
+              <li><b>You run it.</b> Updates, backups and server security are yours; there is no SLA and no independent security audit yet.</li>
+              <li><b>The cloud still sees some data.</b> Model requests and voice transcription go to the providers you choose, and bot chats in Telegram are not end-to-end encrypted.</li>
+          </ul>
         </div>
       </section>
 
